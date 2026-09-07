@@ -1,0 +1,36 @@
+# env / secrets
+.env
+.env.*
+!.env.example
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.db
+htmlcov/
+.coverage
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+# playwright artifacts
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/.playwright/
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# third-party design references (never ship or commit competitor assets)
+frontend/ai-code-reviews-coderabbit-try-for-free.-svgs/
+
+# v0 template kept only as a design reference (ported into src/components/landing)
+frontend/nexus-saa-s-ai-platform/

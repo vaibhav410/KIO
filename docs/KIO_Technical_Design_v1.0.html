@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KIO — Technical Design Document v1.0</title>
+<style>
+  :root{
+    --ink:#0b1524;          /* primary text */
+    --ink-2:#3d4a5c;        /* secondary text */
+    --ink-3:#6b7789;        /* muted text */
+    --navy:#132f55;         /* headings / brand */
+    --accent:#2456e6;       /* links, keylines */
+    --line:#dde3ec;         /* hairlines */
+    --wash:#f4f6fa;         /* soft panels */
+    --wash-2:#eef2f9;       /* table stripe */
+    --good:#0e7a4d;
+    --warn:#b45309;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  @page{ size:A4; margin:16mm 15mm 18mm 15mm; }
+  html,body{ background:#fff; color:var(--ink);
+    font:10.2pt/1.55 "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page{ page-break-after:always; }
+  .page:last-child{ page-break-after:auto; }
+  h1,h2,h3,h4{ color:var(--navy); font-weight:600; letter-spacing:-0.01em; }
+  h2{ font-size:16pt; margin:0 0 4mm; padding-bottom:2mm; border-bottom:2px solid var(--navy); }
+  h2 .num{ color:var(--accent); margin-right:2mm; }
+  h3{ font-size:11.5pt; margin:5mm 0 2mm; }
+  h4{ font-size:10.2pt; margin:3.5mm 0 1.5mm; color:var(--ink); }
+  p{ margin:0 0 2.6mm; color:var(--ink-2); }
+  strong{ color:var(--ink); font-weight:600; }
+  ul{ margin:0 0 3mm 5mm; color:var(--ink-2); }
+  li{ margin-bottom:1.2mm; }
+  code, .mono{ font-family:"Cascadia Code","SF Mono",Consolas,monospace; font-size:8.8pt; }
+  code{ background:var(--wash); border:1px solid var(--line); border-radius:3px; padding:0 3px; color:var(--navy); }
+  table{ width:100%; border-collapse:collapse; margin:2mm 0 4mm; font-size:9pt; page-break-inside:avoid; }
+  th{ background:var(--navy); color:#fff; text-align:left; font-weight:600; padding:1.8mm 2.5mm; font-size:8.6pt; letter-spacing:.02em; }
+  td{ padding:1.6mm 2.5mm; border-bottom:1px solid var(--line); vertical-align:top; color:var(--ink-2); }
+  tr:nth-child(even) td{ background:var(--wash-2); }
+  .tbl-title{ font-size:9.5pt; font-weight:600; color:var(--navy); margin:3.5mm 0 1mm; }
+  .kicker{ font-size:8.5pt; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:1.5mm; }
+  .panel{ background:var(--wash); border:1px solid var(--line); border-radius:6px; padding:3.5mm 4mm; margin:3mm 0; page-break-inside:avoid; }
+  .panel p:last-child{ margin-bottom:0; }
+  .callout{ border-left:3px solid var(--accent); background:var(--wash); padding:3mm 4mm; margin:3mm 0; border-radius:0 6px 6px 0; page-break-inside:avoid; }
+  .callout p{ margin:0; }
+  .two-col{ display:flex; gap:5mm; }
+  .two-col > div{ flex:1; }
+  .pill{ display:inline-block; font-size:7.8pt; font-weight:600; padding:.4mm 2.2mm; border-radius:99px; background:#e6edfb; color:var(--accent); letter-spacing:.03em; }
+  .pill.free{ background:#e2f3ea; color:var(--good); }
+  .pill.later{ background:#fdf0e0; color:var(--warn); }
+  .tree{ background:var(--wash); border:1px solid var(--line); border-radius:6px; padding:3mm 4mm; font-family:"Cascadia Code",Consolas,monospace; font-size:8.4pt; line-height:1.6; color:var(--ink-2); white-space:pre; page-break-inside:avoid; }
+  .tree b{ color:var(--navy); font-weight:600; }
+  .flow{ display:flex; align-items:stretch; gap:0; margin:3mm 0 4mm; page-break-inside:avoid; }
+  .flow .step{ flex:1; background:var(--wash); border:1px solid var(--line); border-radius:5px; padding:2mm 1.5mm; text-align:center; font-size:8pt; font-weight:600; color:var(--navy); display:flex; align-items:center; justify-content:center; }
+  .flow .arr{ display:flex; align-items:center; padding:0 1mm; color:var(--accent); font-weight:700; font-size:9pt; }
+  .swatch{ display:inline-block; width:9mm; height:5mm; border-radius:3px; border:1px solid rgba(0,0,0,.12); vertical-align:middle; }
+  .footer-note{ margin-top:6mm; padding-top:2mm; border-top:1px solid var(--line); font-size:8pt; color:var(--ink-3); text-align:center; }
+  .avoid-break{ page-break-inside:avoid; }
+
+  /* Cover */
+  .cover{ height:250mm; display:flex; flex-direction:column; }
+  .cover .brandline{ height:3mm; background:linear-gradient(90deg,var(--navy),var(--accent)); border-radius:2px; }
+  .cover .mid{ flex:1; display:flex; flex-direction:column; justify-content:center; }
+  .cover h1{ font-size:34pt; line-height:1.12; letter-spacing:-0.02em; margin:4mm 0 3mm; }
+  .cover .sub{ font-size:13pt; color:var(--ink-2); max-width:150mm; }
+  .cover .meta{ margin-top:12mm; border-top:1px solid var(--line); }
+  .cover .meta table{ margin:0; font-size:9.5pt; }
+  .cover .meta td{ border:none; background:#fff !important; padding:1.8mm 0; }
+  .cover .meta td:first-child{ width:34mm; color:var(--ink-3); font-weight:600; font-size:8.5pt; text-transform:uppercase; letter-spacing:.08em; }
+  .toc td{ background:#fff !important; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<div class="page cover">
+  <div class="brandline"></div>
+  <div class="mid">
+    <div class="kicker">Technical Design Document</div>
+    <h1>KIO<br>Engineering Intelligence &amp;<br>Open-Source Contribution Platform</h1>
+    <p class="sub">Pre-implementation architecture blueprint — application, backend, frontend, database, and UI/UX design system. Companion to PRD v1.1.</p>
+    <div class="meta">
+      <table>
+        <tr><td>Version</td><td>v1.0 — Design Baseline</td></tr>
+        <tr><td>Status</td><td>Ready for Implementation</td></tr>
+        <tr><td>Author</td><td>Vaibhav Kumar Kanojia</td></tr>
+        <tr><td>Date</td><td>1 September 2026</td></tr>
+        <tr><td>Stack</td><td>Next.js · Clerk · FastAPI · PostgreSQL (Neon) · Redis (Upstash) · GitHub REST API · Groq</td></tr>
+        <tr><td>Cost model</td><td><span class="pill free">100% free tier</span>&nbsp; Every service in v1.0 runs on a free plan — zero infrastructure spend</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="footer-note">KIO · Technical Design v1.0 · Prepared by Vaibhav Kumar Kanojia</div>
+</div>
+
+<!-- ================= 1. OVERVIEW ================= -->
+<div class="page">
+  <h2><span class="num">1</span>Overview &amp; Design Principles</h2>
+  <p>This document translates PRD v1.1 into a concrete, buildable architecture. It is the single reference for how KIO is structured before any code is written: system topology, backend service design, frontend application design, database schema, and the UI/UX design system.</p>
+
+  <h3>1.1 What KIO does</h3>
+  <p>KIO is an AI intelligence layer with two connected products sharing one platform:</p>
+  <ul>
+    <li><strong>Team workflow</strong> — Repository analysis → Context-aware PR review → Functional issue detection → Explain → Suggest fix → Generate patch → Verify → User approval.</li>
+    <li><strong>Open-source explorer</strong> — public repo analysis by URL, interactive mind map, contribution-opportunity detection, difficulty classification, and skill matching.</li>
+  </ul>
+
+  <h3>1.2 Design principles</h3>
+  <table>
+    <tr><th style="width:34mm">Principle</th><th>What it means in this design</th></tr>
+    <tr><td><strong>Free-first</strong></td><td>Every runtime dependency has a $0 tier: Vercel Hobby, Render free web service, Neon free Postgres, Upstash free Redis, Clerk free auth (10k MAU), Groq free LLM API with Ollama local fallback, GitHub API, GitHub Actions. No paid service is required to ship v1.0.</td></tr>
+    <tr><td><strong>Human-in-the-loop</strong></td><td>KIO detects, explains, suggests, and verifies — it never auto-commits, auto-pushes, or auto-creates PRs. Every repository-changing action requires explicit user approval.</td></tr>
+    <tr><td><strong>Context, not the whole repo</strong></td><td>The Context Engine selects related files, functions, dependencies, and tests for the LLM. The full repository is never sent to the model — controlling token cost and improving accuracy.</td></tr>
+    <tr><td><strong>Stateless backend</strong></td><td>FastAPI services hold no session state; all state lives in Postgres and Redis, so the backend scales horizontally and restarts safely on free-tier instances.</td></tr>
+    <tr><td><strong>Evidence-based AI</strong></td><td>Findings carry severity, location, and the context used as evidence. Uncertain findings are marked “Needs verification”, never stated as fact.</td></tr>
+    <tr><td><strong>Connector-ready core</strong></td><td>v1.0 ships GitHub-only, but integrations sit behind a thin connector interface so Jira, Notion, Slack, Sentry, and Vercel can be added post-v1 without re-architecting (§8).</td></tr>
+  </table>
+
+  <h3>1.3 Document map</h3>
+  <table class="toc">
+    <tr><th style="width:12mm">§</th><th style="width:58mm">Section</th><th>Answers</th></tr>
+    <tr><td>2</td><td>Application Architecture</td><td>How the pieces fit together; request flows; deployment topology</td></tr>
+    <tr><td>3</td><td>Backend Architecture</td><td>FastAPI layout, Context Engine, job queue, verification sandbox, API surface</td></tr>
+    <tr><td>4</td><td>Frontend Architecture</td><td>Next.js App Router structure, rendering strategy, state &amp; data fetching</td></tr>
+    <tr><td>5</td><td>Database Schema</td><td>Tables, relationships, indexes, retention</td></tr>
+    <tr><td>6</td><td>UI/UX Design System</td><td>Color, typography, spacing, components, key screens, accessibility</td></tr>
+    <tr><td>7</td><td>Free-Tier Infrastructure Map</td><td>Exactly which free plan runs each service, and its limits</td></tr>
+    <tr><td>8</td><td>Connector Expansion Roadmap</td><td>How Jira, Notion, Slack, Sentry, Vercel plug in after v1.0</td></tr>
+    <tr><td>9</td><td>Security &amp; Non-Functional Summary</td><td>Security boundaries, performance budgets, testing focus</td></tr>
+  </table>
+
+  <div class="callout"><p><strong>Scope guard.</strong> Out of scope for v1.0 (per PRD §10): Slack/Jira/Linear/Sentry integrations, AI Engineering Manager and CTO dashboards, private-repo open-source explorer, deployment intelligence, and any fully autonomous coding-agent behavior.</p></div>
+</div>
+
+<!-- ================= 2. APPLICATION ARCHITECTURE ================= -->
+<div class="page">
+  <h2><span class="num">2</span>Application Architecture</h2>
+
+  <h3>2.1 System topology</h3>
+  <svg viewBox="0 0 760 330" style="width:100%; margin:2mm 0 4mm;" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#2456e6"/>
+      </marker>
+    </defs>
+    <!-- Client -->
+    <rect x="10" y="120" width="130" height="90" rx="8" fill="#f4f6fa" stroke="#132f55" stroke-width="1.4"/>
+    <text x="75" y="150" text-anchor="middle" font-size="13" font-weight="600" fill="#132f55">Browser</text>
+    <text x="75" y="170" text-anchor="middle" font-size="10" fill="#3d4a5c">Team dashboard</text>
+    <text x="75" y="186" text-anchor="middle" font-size="10" fill="#3d4a5c">OSS explorer</text>
+    <!-- Frontend -->
+    <rect x="200" y="120" width="150" height="90" rx="8" fill="#e6edfb" stroke="#2456e6" stroke-width="1.4"/>
+    <text x="275" y="150" text-anchor="middle" font-size="13" font-weight="600" fill="#132f55">Next.js Frontend</text>
+    <text x="275" y="170" text-anchor="middle" font-size="10" fill="#3d4a5c">Vercel (Hobby)</text>
+    <text x="275" y="186" text-anchor="middle" font-size="10" fill="#3d4a5c">App Router · TS · Tailwind</text>
+    <!-- Backend -->
+    <rect x="410" y="105" width="160" height="120" rx="8" fill="#e6edfb" stroke="#2456e6" stroke-width="1.4"/>
+    <text x="490" y="133" text-anchor="middle" font-size="13" font-weight="600" fill="#132f55">FastAPI Backend</text>
+    <text x="490" y="152" text-anchor="middle" font-size="10" fill="#3d4a5c">Render (free)</text>
+    <text x="490" y="170" text-anchor="middle" font-size="10" fill="#3d4a5c">REST API · Context Engine</text>
+    <text x="490" y="188" text-anchor="middle" font-size="10" fill="#3d4a5c">Worker (RQ) · Scheduler</text>
+    <text x="490" y="206" text-anchor="middle" font-size="10" fill="#3d4a5c">Verification sandbox</text>
+    <!-- Postgres -->
+    <rect x="630" y="20" width="120" height="62" rx="8" fill="#f4f6fa" stroke="#132f55" stroke-width="1.2"/>
+    <text x="690" y="45" text-anchor="middle" font-size="11.5" font-weight="600" fill="#132f55">PostgreSQL</text>
+    <text x="690" y="63" text-anchor="middle" font-size="9.5" fill="#3d4a5c">Neon (free)</text>
+    <!-- Redis -->
+    <rect x="630" y="100" width="120" height="62" rx="8" fill="#f4f6fa" stroke="#132f55" stroke-width="1.2"/>
+    <text x="690" y="125" text-anchor="middle" font-size="11.5" font-weight="600" fill="#132f55">Redis</text>
+    <text x="690" y="143" text-anchor="middle" font-size="9.5" fill="#3d4a5c">Upstash (free) · cache + jobs</text>
+    <!-- GitHub -->
+    <rect x="630" y="180" width="120" height="62" rx="8" fill="#f4f6fa" stroke="#132f55" stroke-width="1.2"/>
+    <text x="690" y="205" text-anchor="middle" font-size="11.5" font-weight="600" fill="#132f55">GitHub API</text>
+    <text x="690" y="223" text-anchor="middle" font-size="9.5" fill="#3d4a5c">OAuth + REST v3</text>
+    <!-- LLM -->
+    <rect x="630" y="260" width="120" height="62" rx="8" fill="#f4f6fa" stroke="#132f55" stroke-width="1.2"/>
+    <text x="690" y="285" text-anchor="middle" font-size="11.5" font-weight="600" fill="#132f55">LLM Provider</text>
+    <text x="690" y="303" text-anchor="middle" font-size="9.5" fill="#3d4a5c">Groq free API / Ollama local</text>
+    <!-- Arrows -->
+    <line x1="140" y1="165" x2="196" y2="165" stroke="#2456e6" stroke-width="1.6" marker-end="url(#ah)"/>
+    <line x1="350" y1="165" x2="406" y2="165" stroke="#2456e6" stroke-width="1.6" marker-end="url(#ah)"/>
+    <text x="378" y="156" text-anchor="middle" font-size="9" fill="#6b7789">HTTPS/JSON</text>
+    <line x1="570" y1="125" x2="626" y2="60" stroke="#2456e6" stroke-width="1.4" marker-end="url(#ah)"/>
+    <line x1="570" y1="150" x2="626" y2="133" stroke="#2456e6" stroke-width="1.4" marker-end="url(#ah)"/>
+    <line x1="570" y1="190" x2="626" y2="207" stroke="#2456e6" stroke-width="1.4" marker-end="url(#ah)"/>
+    <line x1="570" y1="215" x2="626" y2="284" stroke="#2456e6" stroke-width="1.4" marker-end="url(#ah)"/>
+  </svg>
+
+  <p>The frontend is a pure client of the backend API — it holds no secrets and never talks to GitHub or the LLM directly. The backend owns all credentials, all AI calls, and all persistence. User authentication is handled by <strong>Clerk</strong> (free tier, 10k MAU): the frontend uses Clerk's Next.js SDK for login/session and the backend verifies Clerk-issued JWTs on every request. GitHub OAuth is used only to <em>connect repositories</em> — it grants repo access tokens, it is not the login mechanism.</p>
+
+  <h3>2.2 Core request flows</h3>
+  <h4>A — Context-aware PR review (team workflow)</h4>
+  <div class="flow">
+    <div class="step">PR diff<br>submitted</div><div class="arr">→</div>
+    <div class="step">Job queued<br>(Redis)</div><div class="arr">→</div>
+    <div class="step">Context<br>retrieval</div><div class="arr">→</div>
+    <div class="step">AI review +<br>issue detection</div><div class="arr">→</div>
+    <div class="step">Findings stored<br>as draft</div><div class="arr">→</div>
+    <div class="step">User reviews<br>&amp; approves</div>
+  </div>
+  <h4>B — Fix generation &amp; verification (user-triggered per finding)</h4>
+  <div class="flow">
+    <div class="step">User clicks<br>Generate Fix</div><div class="arr">→</div>
+    <div class="step">Patch (diff)<br>generated</div><div class="arr">→</div>
+    <div class="step">Sandboxed<br>tests run</div><div class="arr">→</div>
+    <div class="step">AI re-review</div><div class="arr">→</div>
+    <div class="step">PASS / FAIL /<br>PARTIAL / MANUAL</div><div class="arr">→</div>
+    <div class="step">User approval<br>required</div>
+  </div>
+  <h4>C — Open-source explorer (no auth)</h4>
+  <div class="flow">
+    <div class="step">Public repo<br>URL</div><div class="arr">→</div>
+    <div class="step">Cache check<br>(Postgres)</div><div class="arr">→</div>
+    <div class="step">Structure +<br>stack analysis</div><div class="arr">→</div>
+    <div class="step">Mind map data<br>(D3 nodes/edges)</div><div class="arr">→</div>
+    <div class="step">Issues → difficulty<br>classification</div>
+  </div>
+
+  <h3>2.3 Deployment topology <span class="pill free">all free tiers</span></h3>
+  <table>
+    <tr><th style="width:30mm">Component</th><th style="width:34mm">Where</th><th>Notes</th></tr>
+    <tr><td>Frontend</td><td>Vercel Hobby</td><td>Static + server-rendered Next.js; automatic preview deployments per branch</td></tr>
+    <tr><td>API + Worker</td><td>Render free web service</td><td>One service runs Uvicorn; worker runs as background thread/process in the same instance to stay within one free service (splits into a second service post-v1)</td></tr>
+    <tr><td>Database</td><td>Neon free</td><td>Serverless Postgres 16+, 0.5 GB storage, built-in pooling, autosuspends when idle</td></tr>
+    <tr><td>Auth</td><td>Clerk free</td><td>Hosted user auth (10k MAU); backend verifies Clerk JWTs — GitHub OAuth is repo-connection only</td></tr>
+    <tr><td>Cache + queue</td><td>Upstash free</td><td>Serverless Redis, 500K commands/month budget</td></tr>
+    <tr><td>CI/CD</td><td>GitHub Actions free</td><td>Lint, type-check, tests on PR; deploy hooks on merge to main</td></tr>
+  </table>
+  <div class="callout"><p><strong>Free-tier reality check.</strong> Render's free instance sleeps after 15 min idle (cold start ~30–60 s). The frontend shows a warm-up state on first request, and a scheduled GitHub Action pings the health endpoint during working hours to keep demos responsive. This is acceptable for v1.0 and disappears when upgraded later.</p></div>
+</div>
+
+<!-- ================= 3. BACKEND ARCHITECTURE ================= -->
+<div class="page">
+  <h2><span class="num">3</span>Backend Architecture</h2>
+
+  <h3>3.1 Service layout (FastAPI)</h3>
+  <div class="two-col">
+    <div>
+      <div class="tree"><b>backend/</b>
+├─ app/
+│  ├─ main.py            <b># app factory, CORS, middleware</b>
+│  ├─ core/              <b># config, security, crypto</b>
+│  │  ├─ config.py       # env-driven settings
+│  │  ├─ auth.py         # Clerk JWT verify + OAuth
+│  │  └─ crypto.py       # token encryption (Fernet)
+│  ├─ api/               <b># routers = thin I/O layer</b>
+│  │  ├─ auth.py         # /api/auth/github
+│  │  ├─ repos.py        # /api/repos…
+│  │  ├─ pr.py           # /api/pr/… (review, context,
+│  │  │                  #  issues, fix, verify)
+│  │  ├─ docs.py         # /api/docs/generate
+│  │  ├─ reports.py      # /api/reports/weekly
+│  │  └─ public.py       # /api/public/… (no auth)
+│  ├─ services/          <b># business logic</b>
+│  │  ├─ github_client.py
+│  │  ├─ repo_analyzer.py
+│  │  ├─ context_engine/ # §3.2
+│  │  ├─ reviewer.py     # AI review + findings
+│  │  ├─ fix_generator.py
+│  │  ├─ verifier.py     # sandboxed test runs
+│  │  ├─ doc_generator.py
+│  │  └─ oss_explorer.py # mind map + opportunities
+│  ├─ ai/                <b># provider abstraction</b>
+│  │  ├─ provider.py     # LLMProvider interface
+│  │  ├─ groq_provider.py
+│  │  └─ ollama_provider.py
+│  ├─ workers/           <b># RQ jobs + scheduler</b>
+│  ├─ models/            <b># SQLAlchemy + Pydantic</b>
+│  └─ db.py
+└─ tests/</div>
+    </div>
+    <div>
+      <p><strong>Layering rule.</strong> Routers validate and translate HTTP ⇄ Pydantic only; all logic lives in <code>services/</code>; all external I/O (GitHub, LLM, DB, Redis) is injected so every service is unit-testable with fakes.</p>
+      <p><strong>AI provider abstraction.</strong> A single <code>LLMProvider</code> interface (<code>complete()</code>, <code>review_diff()</code>, <code>classify()</code>) backed by Groq's free API by default and local Ollama as fallback — the PRD's free-first requirement, and the seam where a paid API can be swapped in later without touching business logic.</p>
+      <p><strong>Background jobs.</strong> Long-running work (large-PR review, repo analysis, weekly reports, verification runs) goes through an RQ queue on Upstash Redis. Every job writes progress to Postgres so the frontend can poll job status cheaply; a lightweight scheduler triggers weekly reports via cron.</p>
+      <p><strong>Rate-limit discipline.</strong> The GitHub client centralizes ETag caching, conditional requests, and a token-bucket limiter; public-repo analysis results are cached in <code>public_repo_analysis</code> to avoid re-fetching.</p>
+      <p><strong>Resilience layer.</strong> All outbound dependencies (GitHub, LLM, <strong>Neon Postgres</strong>) sit behind the same failure path: <em>connection failure → retry with backoff → circuit breaker opens → graceful degraded state → auto-recover when the dependency returns</em>. Degraded state means honest 503s with a reason and re-queued jobs — never silent data loss. A <code>/healthz</code> endpoint reports DB/Redis/provider status; every approval, verification, and GitHub write is audit-logged with actor + timestamp.</p>
+      <p><strong>Neon autosuspend is normal, not a failure.</strong> Neon's compute suspends when idle and wakes automatically on the next connection — the only symptom is a slower first connect, which the standard DB retry path absorbs. KIO implements <em>no</em> custom wake-up or keep-alive logic for the database.</p>
+    </div>
+  </div>
+
+  <h3>3.2 AI Context Engine</h3>
+  <div class="flow">
+    <div class="step">Diff<br>Parser</div><div class="arr">→</div>
+    <div class="step">Changed<br>files</div><div class="arr">→</div>
+    <div class="step">Context<br>Retriever</div><div class="arr">→</div>
+    <div class="step">Relevant files /<br>functions / tests</div><div class="arr">→</div>
+    <div class="step">Context<br>Builder</div><div class="arr">→</div>
+    <div class="step">AI<br>Reviewer</div><div class="arr">→</div>
+    <div class="step">Finding +<br>explanation</div><div class="arr">→</div>
+    <div class="step">Fix Gen →<br>Verifier</div>
+  </div>
+  <ul>
+    <li><strong>Retriever</strong> resolves imports, call sites, related classes, data models, API routes, validation logic, and tests for each changed file — using the stored repository analysis graph, not a live full-repo scan.</li>
+    <li><strong>Builder</strong> ranks and chunks candidates into a token budget (typical target ≤ 12K context tokens per review call), preferring signatures + relevant bodies over whole files.</li>
+    <li><strong>Reviewer</strong> emits structured findings: severity (HIGH/MEDIUM/LOW), <code>issue_type</code>, file/line, evidence (<code>context_json</code>), and an explanation covering what / where / why / impact. Low-confidence findings are flagged <em>Needs verification</em>.</li>
+  </ul>
+
+  <h3>3.3 Verification sandbox</h3>
+  <p>Proposed patches are verified in an <strong>isolated, ephemeral environment</strong> — never on the host and never in production. v1.0 uses a throwaway workspace per run (temp clone → apply patch → run targeted tests with resource/time limits), producing <code>PASS / FAIL / PARTIAL / NEEDS_MANUAL</code> plus an AI re-review confirming the original issue is resolved and no new issues appeared. All verification actions are logged. Arbitrary AI-generated shell commands are never executed; only the repo's own declared test commands run.</p>
+
+  <h3>3.4 API surface (summary)</h3>
+  <table>
+    <tr><th style="width:52mm">Group</th><th style="width:20mm">Auth</th><th>Endpoints</th></tr>
+    <tr><td>Auth &amp; repos</td><td>OAuth / Session</td><td><code>/api/auth/github</code> · <code>/api/repos</code> · <code>/api/repos/{id}/analyze</code></td></tr>
+    <tr><td>PR intelligence</td><td>Session</td><td><code>/api/pr/review</code> · <code>/api/pr/context</code> · <code>/api/pr/issues</code> · <code>/api/pr/fix</code> · <code>/api/pr/verify</code> · <code>/api/pr/{id}/findings</code> · <code>/api/pr/{id}/fixes</code></td></tr>
+    <tr><td>Docs &amp; reports</td><td>Session</td><td><code>/api/docs/generate</code> · <code>/api/reports/weekly</code></td></tr>
+    <tr><td>Open-source explorer</td><td>None / Optional</td><td><code>/api/public/analyze</code> · <code>/api/public/mindmap</code> · <code>/api/public/contributions</code> · <code>/api/contributions/guidance</code></td></tr>
+  </table>
+</div>
+
+<!-- ================= 4. FRONTEND ARCHITECTURE ================= -->
+<div class="page">
+  <h2><span class="num">4</span>Frontend Architecture</h2>
+
+  <h3>4.1 Application structure (Next.js App Router)</h3>
+  <div class="two-col">
+    <div>
+      <div class="tree"><b>frontend/src/</b>
+├─ app/
+│  ├─ (marketing)/
+│  │  └─ page.tsx            <b># landing</b>
+│  ├─ (dashboard)/           <b># auth required</b>
+│  │  ├─ layout.tsx          # sidebar shell
+│  │  ├─ repos/              # repo list + analysis
+│  │  ├─ repos/[id]/
+│  │  │  ├─ page.tsx         # repo overview
+│  │  │  ├─ reviews/         # PR review history
+│  │  │  └─ reviews/[prId]/  # findings workspace
+│  │  ├─ docs/               # generated docs
+│  │  └─ reports/            # weekly reports
+│  ├─ explore/               <b># public, no auth</b>
+│  │  ├─ page.tsx            # URL input
+│  │  └─ [owner]/[repo]/
+│  │     ├─ page.tsx         # mind map + overview
+│  │     └─ contribute/      # opportunities
+│  └─ api/auth/…             # session cookie glue
+├─ components/
+│  ├─ ui/        <b># primitives (Button, Card…)</b>
+│  ├─ review/    <b># FindingCard, DiffViewer,</b>
+│  │             <b>#  VerificationBadge, ContextPanel</b>
+│  ├─ mindmap/   <b># D3 canvas + controls</b>
+│  └─ layout/    <b># AppShell, Sidebar, Topbar</b>
+├─ lib/          <b># api client, query hooks, utils</b>
+└─ styles/       <b># tokens.css, globals</b></div>
+    </div>
+    <div>
+      <p><strong>Rendering strategy.</strong> Server Components by default for shells and read views; Client Components only where interactivity demands it (diff viewer, mind map, approval actions). The public explorer pages are statically cacheable per repo, matching the &lt;5 s mind-map budget.</p>
+      <p><strong>Data fetching.</strong> A thin typed API client wraps the FastAPI backend; TanStack Query manages caching, optimistic updates, and job-status polling (review jobs, verification runs). Server state lives in Query — global client state is deliberately minimal (theme, session, UI flags via a small Zustand store).</p>
+      <p><strong>Findings workspace.</strong> The heart of the product: a three-pane screen — findings list (left), diff + explanation (center), context/evidence and verification (right). Each finding walks the PRD per-finding flow: <em>Explain → Show Context → Suggest Fix → Generate Fix → View Diff → Verify → Approve</em>. Approval is always an explicit, primary-styled action; destructive/irreversible actions do not exist in v1.0 by design.</p>
+      <p><strong>Mind map.</strong> D3 force-directed graph in a dedicated client component; nodes = modules/directories, edges = imports. Zoom/pan/click; node click opens a detail drawer. Data arrives pre-shaped from <code>/api/public/mindmap</code> so the client does layout only.</p>
+      <p><strong>Security posture.</strong> The frontend never sees GitHub tokens or AI keys — the httpOnly session cookie is its only credential. All AI content renders with a visible “AI-generated — review before use” treatment until approved.</p>
+    </div>
+  </div>
+
+  <h3>4.2 Key screens</h3>
+  <table>
+    <tr><th style="width:42mm">Screen</th><th>Purpose &amp; primary action</th></tr>
+    <tr><td>Landing</td><td>Two entry points: “Connect GitHub” (teams) and “Explore a repo” (public URL input) — mirrors the two personas</td></tr>
+    <tr><td>Repo dashboard</td><td>Connected repos, analysis status, last sync; primary: run analysis / open reviews</td></tr>
+    <tr><td>PR review workspace</td><td>Findings triage; primary: approve review draft (never auto-posted)</td></tr>
+    <tr><td>Finding detail</td><td>Explain / context / fix / verification result; primary: Approve fix (or reject)</td></tr>
+    <tr><td>Docs &amp; reports</td><td>Generated README/API docs and weekly reports; primary: export PDF</td></tr>
+    <tr><td>Explorer + mind map</td><td>Repo structure graph, stack summary; primary: view contribution opportunities</td></tr>
+    <tr><td>Contribution guidance</td><td>Difficulty-tagged issues, skill match, step-by-step guide per issue</td></tr>
+  </table>
+</div>
+
+<!-- ================= 5. DATABASE SCHEMA ================= -->
+<div class="page">
+  <h2><span class="num">5</span>Database Schema (PostgreSQL · Neon)</h2>
+
+  <h3>5.1 Entity relationships</h3>
+  <div class="panel mono" style="font-size:9pt; line-height:1.7">
+users ─1:N→ repositories ─1:N→ pr_reviews ─1:N→ <b>pr_findings</b> ─1:N→ <b>proposed_fixes</b> ─1:N→ <b>verification_results</b><br>
+public_repo_analysis ─1:N→ contribution_opportunities&nbsp;&nbsp;<span style="color:#6b7789">(public side — fully decoupled from the team side)</span>
+  </div>
+  <p>The team-workflow chain is strictly linear and append-mostly: reviews produce findings, findings may produce fixes, fixes may produce verification runs. Nothing is mutated destructively — status columns (<code>draft/approved/posted</code>, <code>open/needs_verification/resolved</code>, <code>draft/accepted/rejected</code>) carry the lifecycle, which gives audit history for free.</p>
+
+  <div class="two-col">
+    <div>
+      <p class="tbl-title">repositories</p>
+      <table>
+        <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>id</td><td>uuid</td><td>PK</td></tr>
+        <tr><td>user_id</td><td>uuid</td><td>FK → users.id</td></tr>
+        <tr><td>name</td><td>text</td><td>NOT NULL</td></tr>
+        <tr><td>analysis_json</td><td>jsonb</td><td>latest analysis</td></tr>
+        <tr><td>last_synced_at</td><td>timestamptz</td><td>DEFAULT now()</td></tr>
+      </table>
+      <p class="tbl-title">pr_reviews</p>
+      <table>
+        <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>id</td><td>uuid</td><td>PK</td></tr>
+        <tr><td>repo_id</td><td>uuid</td><td>FK → repositories.id</td></tr>
+        <tr><td>pr_number</td><td>int4</td><td>NOT NULL</td></tr>
+        <tr><td>ai_comments_json</td><td>jsonb</td><td>NOT NULL</td></tr>
+        <tr><td>status</td><td>text</td><td>draft / approved / posted</td></tr>
+      </table>
+      <p class="tbl-title">pr_findings</p>
+      <table>
+        <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>id</td><td>uuid</td><td>PK</td></tr>
+        <tr><td>pr_review_id</td><td>uuid</td><td>FK → pr_reviews.id</td></tr>
+        <tr><td>file_path</td><td>text</td><td>NOT NULL</td></tr>
+        <tr><td>line_number</td><td>int4</td><td></td></tr>
+        <tr><td>severity</td><td>text</td><td>HIGH / MEDIUM / LOW</td></tr>
+        <tr><td>issue_type</td><td>text</td><td>e.g. missing_validation</td></tr>
+        <tr><td>context_json</td><td>jsonb</td><td>evidence used</td></tr>
+        <tr><td>suggested_fix</td><td>text</td><td>short summary</td></tr>
+        <tr><td>status</td><td>text</td><td>open / needs_verification / resolved</td></tr>
+      </table>
+    </div>
+    <div>
+      <p class="tbl-title">proposed_fixes</p>
+      <table>
+        <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>id</td><td>uuid</td><td>PK</td></tr>
+        <tr><td>finding_id</td><td>uuid</td><td>FK → pr_findings.id</td></tr>
+        <tr><td>diff</td><td>text</td><td>NOT NULL, +/- patch</td></tr>
+        <tr><td>affected_files</td><td>text[]</td><td></td></tr>
+        <tr><td>status</td><td>text</td><td>draft / accepted / rejected</td></tr>
+        <tr><td>created_at</td><td>timestamptz</td><td>DEFAULT now()</td></tr>
+      </table>
+      <p class="tbl-title">verification_results</p>
+      <table>
+        <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>id</td><td>uuid</td><td>PK</td></tr>
+        <tr><td>fix_id</td><td>uuid</td><td>FK → proposed_fixes.id</td></tr>
+        <tr><td>tests_run / passed / failed</td><td>int4</td><td>DEFAULT 0</td></tr>
+        <tr><td>verification_status</td><td>text</td><td>PASS / FAIL / PARTIAL / NEEDS_MANUAL</td></tr>
+        <tr><td>verification_output</td><td>jsonb</td><td>tests + AI re-analysis</td></tr>
+        <tr><td>created_at</td><td>timestamptz</td><td>DEFAULT now()</td></tr>
+      </table>
+      <p class="tbl-title">public_repo_analysis</p>
+      <table>
+        <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>id</td><td>uuid</td><td>PK</td></tr>
+        <tr><td>repo_url</td><td>text</td><td>UNIQUE NOT NULL</td></tr>
+        <tr><td>structure_json</td><td>jsonb</td><td>structure + stack</td></tr>
+        <tr><td>mind_map_data</td><td>jsonb</td><td>D3 nodes/edges</td></tr>
+        <tr><td>cached_at</td><td>timestamptz</td><td>cache key, 24 h TTL</td></tr>
+      </table>
+      <p class="tbl-title">contribution_opportunities</p>
+      <table>
+        <tr><th>Column</th><th>Type</th><th>Notes</th></tr>
+        <tr><td>id</td><td>uuid</td><td>PK</td></tr>
+        <tr><td>public_repo_id</td><td>uuid</td><td>FK → public_repo_analysis.id</td></tr>
+        <tr><td>issue_url</td><td>text</td><td>NOT NULL</td></tr>
+        <tr><td>difficulty</td><td>text</td><td>beginner / intermediate / advanced</td></tr>
+        <tr><td>skills_tags</td><td>text[]</td><td>matched skills</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3>5.2 Indexing &amp; retention</h3>
+  <ul>
+    <li>Composite index <code>(repo_id, pr_number)</code> on <code>pr_reviews</code>; <code>(pr_review_id, severity)</code> on <code>pr_findings</code>; unique index on <code>public_repo_analysis.repo_url</code>.</li>
+    <li>Neon free tier = 0.5 GB: <code>analysis_json</code> and <code>verification_output</code> are size-capped and truncated at write; public analyses expire after 24 h (<code>cached_at</code>) and are refreshed lazily on next request.</li>
+    <li>GitHub OAuth tokens live in a separate <code>users</code>-adjacent table, encrypted at rest (Fernet, key from env) — never in JSON blobs, never returned by any API.</li>
+  </ul>
+</div>
+
+<!-- ================= 6. UI/UX DESIGN SYSTEM ================= -->
+<div class="page">
+  <h2><span class="num">6</span>UI/UX Design System</h2>
+
+  <h3>6.1 Design direction</h3>
+  <p>Calm, precise, engineering-grade. The interface stays quiet so the content — diffs, findings, graphs — carries the visual weight. One accent color for actions, semantic colors reserved strictly for severity and verification state, generous whitespace, and no decoration that doesn't inform.</p>
+
+  <h3>6.2 Color tokens</h3>
+  <table>
+    <tr><th style="width:10mm"></th><th style="width:34mm">Token</th><th style="width:24mm">Value</th><th>Usage</th></tr>
+    <tr><td><span class="swatch" style="background:#30A46C"></span></td><td><code>--color-primary</code></td><td>#30A46C</td><td>Primary actions (dark text on green), links, active nav, focus rings</td></tr>
+    <tr><td><span class="swatch" style="background:#19D59E"></span></td><td><code>--color-primary-strong</code></td><td>#19D59E</td><td>Hover/pressed states on primary; success</td></tr>
+    <tr><td><span class="swatch" style="background:#FFC53D"></span></td><td><code>--color-secondary</code></td><td>#FFC53D</td><td>Accent eyebrows on deep sections, MEDIUM severity</td></tr>
+    <tr><td><span class="swatch" style="background:#FFFFFF; border-color:#c8cfd9"></span></td><td><code>--color-ink</code></td><td>#FFFFFF</td><td>Primary text</td></tr>
+    <tr><td><span class="swatch" style="background:#B5B2B9"></span></td><td><code>--color-ink-muted</code></td><td>#B5B2B9</td><td>Secondary text, metadata, timestamps</td></tr>
+    <tr><td><span class="swatch" style="background:#1A181D"></span></td><td><code>--color-surface</code></td><td>#1A181D</td><td>App background (warm black)</td></tr>
+    <tr><td><span class="swatch" style="background:#221F26"></span></td><td><code>--color-card</code></td><td>#221F26</td><td>Cards, panels, workspace panes (1px #2F2B35 border); deep sections #113B29</td></tr>
+    <tr><td><span class="swatch" style="background:#E54666"></span></td><td><code>--color-sev-high</code></td><td>#E54666</td><td>HIGH severity, FAIL verification</td></tr>
+    <tr><td><span class="swatch" style="background:#FFC53D"></span></td><td><code>--color-sev-medium</code></td><td>#FFC53D</td><td>MEDIUM severity, PARTIAL / needs-verification</td></tr>
+    <tr><td><span class="swatch" style="background:#AAA3AE"></span></td><td><code>--color-sev-low</code></td><td>#AAA3AE</td><td>LOW severity, informational</td></tr>
+    <tr><td><span class="swatch" style="background:#19D59E"></span></td><td><code>--color-success</code></td><td>#19D59E</td><td>PASS verification, approved states, diff additions</td></tr>
+  </table>
+  <p><strong>ADR-0002 (4 Sep 2026):</strong> KIO is dark-first; the light theme is dropped for v1.0. Primary buttons use dark text on green (≈6:1). Severity is always conveyed by icon + text, never colour alone.</p>
+
+  <h3>6.3 Typography &amp; spacing</h3>
+  <div class="two-col">
+    <div>
+      <table>
+        <tr><th>Role</th><th>Spec</th></tr>
+        <tr><td>UI type</td><td><strong>Geist</strong> (OFL, via next/font) — 400/500/600</td></tr>
+        <tr><td>Code / diffs</td><td><strong>Geist Mono</strong> (OFL) — 400/600</td></tr>
+        <tr><td>Display</td><td>28/34, −1% tracking, 600</td></tr>
+        <tr><td>Title / section</td><td>20/28 and 16/24, 600</td></tr>
+        <tr><td>Body</td><td>14/22, 400 · secondary 13/20</td></tr>
+        <tr><td>Caption / meta</td><td>12/16, 500, muted ink</td></tr>
+      </table>
+    </div>
+    <div>
+      <table>
+        <tr><th>Token</th><th>Spec</th></tr>
+        <tr><td>Spacing scale</td><td>4 px base — 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64</td></tr>
+        <tr><td>Radius</td><td>6 px cards · 4 px inputs/buttons · 999 px pill CTAs</td></tr>
+        <tr><td>Elevation</td><td>Borders over shadows; one soft shadow tier for overlays only</td></tr>
+        <tr><td>Layout</td><td>240 px fixed sidebar · 1440 px max content · 12-col grid, 24 px gutters</td></tr>
+        <tr><td>Motion</td><td>150–200 ms ease-out; graph transitions 300 ms; no gratuitous animation</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3>6.4 Core components</h3>
+  <table>
+    <tr><th style="width:38mm">Component</th><th>Behavior</th></tr>
+    <tr><td>FindingCard</td><td>Severity edge-bar + pill, issue type, file:line (mono), one-line summary; expands to full explanation. Status chip: open / needs verification / resolved.</td></tr>
+    <tr><td>DiffViewer</td><td>Unified or split; additions #05966914 wash, deletions #DC262612 wash; mono 13 px; per-hunk copy.</td></tr>
+    <tr><td>VerificationBadge</td><td>PASS ✓ green · FAIL ✕ red · PARTIAL ◐ amber · NEEDS MANUAL 👁 neutral — with tests passed/failed count.</td></tr>
+    <tr><td>ContextPanel</td><td>Evidence list (related files, functions, tests) with reason-included labels; each row deep-links into source view.</td></tr>
+    <tr><td>ApprovalBar</td><td>Sticky action bar: primary “Approve”, secondary “Reject”, always paired with the AI-generated disclosure label. The only place repository-affecting intent is expressed.</td></tr>
+    <tr><td>MindMap</td><td>D3 force graph; node size = module weight, color = layer (frontend/backend/tests/config); hover tooltip, click → drawer.</td></tr>
+    <tr><td>DifficultyTag</td><td>Beginner (green) / Intermediate (blue) / Advanced (violet) pills on opportunity rows.</td></tr>
+    <tr><td>JobStatus</td><td>Queued → Running (progress) → Done/Failed toast + inline state; drives all async AI operations.</td></tr>
+  </table>
+
+  <h3>6.5 UX rules &amp; accessibility</h3>
+  <ul>
+    <li><strong>AI transparency:</strong> every AI-generated artifact carries a persistent “AI-generated — review before use” label until a human approves it.</li>
+    <li><strong>Progressive disclosure:</strong> summary first, evidence on demand — findings never dump full context by default.</li>
+    <li><strong>Never block on AI:</strong> all AI operations are async with visible job state; the UI stays navigable during 60 s review runs.</li>
+    <li><strong>Accessibility:</strong> WCAG 2.1 AA contrast, full keyboard traversal of the findings workspace (j/k navigation), visible focus rings, severity conveyed by icon + text — never color alone.</li>
+    <li><strong>Empty states teach:</strong> each screen's empty state explains the workflow and offers the single next action.</li>
+  </ul>
+</div>
+
+<!-- ================= 7. FREE-TIER MAP ================= -->
+<div class="page">
+  <h2><span class="num">7</span>Free-Tier Infrastructure Map</h2>
+  <p>Every service below is on a permanently free plan (not a trial). Estimated v1.0 usage stays comfortably inside each limit; the “Watch” column is the first constraint that would trigger an upgrade decision.</p>
+  <table>
+    <tr><th style="width:26mm">Service</th><th style="width:26mm">Free plan</th><th style="width:30mm">Role in KIO</th><th>Key limits</th><th style="width:34mm">Watch</th></tr>
+    <tr><td>Vercel</td><td>Hobby</td><td>Next.js frontend</td><td>100 GB bandwidth/mo, serverless functions included</td><td>Bandwidth if mind maps go viral</td></tr>
+    <tr><td>Render</td><td>Free web service</td><td>FastAPI + worker</td><td>512 MB RAM, sleeps after 15 min idle</td><td>Cold starts; worker memory during large-repo analysis</td></tr>
+    <tr><td>Neon</td><td>Free</td><td>Postgres</td><td>0.5 GB storage, serverless with autosuspend, pooler included</td><td>DB size — mitigated by JSON caps + 24 h public cache TTL</td></tr>
+    <tr><td>Clerk</td><td>Free</td><td>User authentication</td><td>10,000 MAU, prebuilt Next.js components</td><td>MAU growth (far beyond v1.0 scale)</td></tr>
+    <tr><td>Upstash</td><td>Free</td><td>Redis cache + RQ queue</td><td>500K commands/mo, 256 MB</td><td>Command count from job polling — mitigated by DB-backed job status</td></tr>
+    <tr><td>Groq</td><td>Free API tier</td><td>Primary LLM (review, classify, docs)</td><td>Rate-limited RPM/TPM per model</td><td>Burst reviews — queued + retried with backoff</td></tr>
+    <tr><td>Ollama</td><td>Open source</td><td>Local LLM fallback</td><td>Local hardware only</td><td>Quality vs hosted models</td></tr>
+    <tr><td>GitHub API</td><td>Free</td><td>OAuth, repos, PRs, issues</td><td>5,000 req/h authenticated; 60/h unauthenticated</td><td>Public explorer uses a server token + aggressive caching</td></tr>
+    <tr><td>GitHub Actions</td><td>Free (public repo)</td><td>CI/CD + keep-warm ping</td><td>2,000 min/mo on private repos, unlimited public</td><td>—</td></tr>
+    <tr><td>D3.js / Inter / JetBrains Mono</td><td>OSS / OFL</td><td>Mind map, typography</td><td>—</td><td>—</td></tr>
+    <tr><td>PDF export</td><td>OSS (WeasyPrint)</td><td>Docs &amp; report export</td><td>—</td><td>Render memory on very large reports</td></tr>
+  </table>
+  <div class="callout"><p><strong>Total infrastructure cost for v1.0: $0/month.</strong> The only future cost drivers are LLM volume (Groq paid tier or another API) and backend always-on hosting — both are deliberate, single-seam upgrades (§3.1 provider abstraction, §2.3 topology).</p></div>
+
+  <h3>Free-tier engineering mitigations (designed in, not bolted on)</h3>
+  <ul>
+    <li><strong>Cold starts:</strong> health-ping Action + frontend warm-up state (§2.3).</li>
+    <li><strong>Token budget:</strong> Context Engine chunking keeps review calls ≤ ~12K tokens (§3.2), which also keeps Groq free-tier limits workable.</li>
+    <li><strong>Redis command budget:</strong> job progress is read from Postgres, Redis is enqueue/dequeue only.</li>
+    <li><strong>GitHub rate limits:</strong> ETag conditional requests + 24 h public-analysis cache + per-user tokens for team workflows.</li>
+    <li><strong>DB size:</strong> capped JSON payloads, lazy re-analysis, TTL-based cache expiry.</li>
+  </ul>
+</div>
+
+<!-- ================= 8. CONNECTOR ROADMAP ================= -->
+<div class="page">
+  <h2><span class="num">8</span>Connector Expansion Roadmap <span class="pill later">post-v1.0</span></h2>
+  <p>v1.0 is GitHub-only by design, but the architecture reserves a seam for the tool ecosystem the PRD's problem statement names — Jira, Slack, Notion, Sentry, Datadog, Vercel. Integrations land as <strong>connectors</strong>: isolated adapters behind one interface, so no connector can complicate the core.</p>
+
+  <h3>8.1 Connector architecture (built into v1.0, used from v1.1)</h3>
+  <div class="flow">
+    <div class="step">Connector interface<br>(auth · sync · events)</div><div class="arr">→</div>
+    <div class="step">Adapter per tool<br>(jira.py, notion.py…)</div><div class="arr">→</div>
+    <div class="step">Normalized entities<br>(Issue · Doc · Alert · Deploy)</div><div class="arr">→</div>
+    <div class="step">Existing KIO features<br>(reports · context · docs)</div>
+  </div>
+  <ul>
+    <li>Each connector implements <code>connect()</code> (OAuth/API key), <code>sync()</code> (pull normalized entities), and optional <code>notify()</code> (push KIO output out).</li>
+    <li>Connectors enrich existing features rather than adding parallel ones — e.g. a Jira ticket becomes context for a PR review; a weekly report gains deploy status from Vercel.</li>
+    <li>A <code>connections</code> table (user_id, provider, encrypted credentials, scopes, status) is included in the v1.0 schema as a dormant migration so adding the first connector is additive.</li>
+  </ul>
+
+  <h3>8.2 Rollout order</h3>
+  <table>
+    <tr><th style="width:16mm">Wave</th><th style="width:24mm">Connector</th><th>What it adds to KIO</th><th style="width:30mm">Free path</th></tr>
+    <tr><td>v1.1</td><td>Slack</td><td>Weekly reports and approved review summaries delivered to a channel; job-completion notifications</td><td>Free Slack app, incoming webhooks</td></tr>
+    <tr><td>v1.1</td><td>Vercel</td><td>Deploy status in weekly reports; link findings/fixes to the deployments they shipped in</td><td>Vercel REST API (Hobby)</td></tr>
+    <tr><td>v1.2</td><td>Jira / Linear</td><td>Tickets as review context; one-click “create ticket from finding”; sprint activity in reports</td><td>Free tiers (≤10 users / free plan)</td></tr>
+    <tr><td>v1.2</td><td>Notion</td><td>Publish generated docs and reports into a team workspace instead of PDF-only</td><td>Free Notion API</td></tr>
+    <tr><td>v1.3</td><td>Sentry</td><td>Production errors as first-class evidence for functional issue detection — closing the loop from incident to fix</td><td>Free developer tier</td></tr>
+    <tr><td>v1.3+</td><td>GitLab / Bitbucket</td><td>Open-source explorer beyond GitHub (PRD open question resolved as: later, via the same connector seam)</td><td>Free APIs</td></tr>
+  </table>
+
+  <div class="callout"><p><strong>Rule for every wave:</strong> a connector never gains write access to a customer system without the same explicit-approval gate that governs GitHub actions in v1.0. The scope rule of PRD §5.1 extends to all connectors permanently.</p></div>
+</div>
+
+<!-- ================= 9. SECURITY & NFR ================= -->
+<div class="page">
+  <h2><span class="num">9</span>Security &amp; Non-Functional Summary</h2>
+
+  <h3>9.1 Security boundaries</h3>
+  <table>
+    <tr><th style="width:44mm">Boundary</th><th>Enforcement</th></tr>
+    <tr><td>GitHub credentials</td><td>Encrypted at rest (Fernet, env-managed key); never sent to the LLM, never exposed to the frontend, never logged</td></tr>
+    <tr><td>AI-generated code</td><td>Never executed on the host or in production; verification runs only in isolated ephemeral workspaces with resource + time limits</td></tr>
+    <tr><td>Repository changes</td><td>Mandatory human approval; KIO never auto-commits, auto-pushes, or auto-creates PRs</td></tr>
+    <tr><td>AI-generated commands</td><td>Not executed — only the repository's own declared test commands run during verification; all verification actions logged</td></tr>
+    <tr><td>Public explorer</td><td>Public repositories only; no auth data touches the public path</td></tr>
+    <tr><td>Secrets</td><td>Environment variables only (Vercel / Render / GitHub Actions secrets); nothing in the repo</td></tr>
+  </table>
+
+  <h3>9.2 Performance budgets (from PRD KPIs)</h3>
+  <table>
+    <tr><th style="width:60mm">Budget</th><th style="width:26mm">Target</th><th>Design lever</th></tr>
+    <tr><td>AI PR review turnaround</td><td>&lt; 60 s (P95)</td><td>Context chunking, Groq inference speed, queue for large PRs</td></tr>
+    <tr><td>Mind map render (public repo)</td><td>&lt; 5 s</td><td>24 h cached analysis, pre-shaped D3 payload, static page caching</td></tr>
+    <tr><td>Non-AI API routes</td><td>&lt; 500 ms</td><td>Pooled Postgres, Redis caching, thin routers</td></tr>
+    <tr><td>Weekly report success rate</td><td>&gt; 95%</td><td>Retried scheduled jobs, DB-tracked job state</td></tr>
+    <tr><td>Repo ceiling</td><td>~10k files</td><td>Capped, chunked analysis</td></tr>
+  </table>
+
+  <h3>9.3 Testing focus (Week 7)</h3>
+  <ul>
+    <li>Functional issue detection accuracy — including false-positive rate; AI findings are evaluated, never trusted by default.</li>
+    <li>Context retrieval correctness: related files, functions, dependencies, and missing-test detection.</li>
+    <li>Patch generation valid/invalid cases; verification outcomes PASS/FAIL/PARTIAL plus regression detection.</li>
+    <li>Large PRs and large repos: context-window limits and GitHub rate-limit behavior under load.</li>
+    <li>Security boundaries and the user-approval flow end-to-end.</li>
+  </ul>
+
+  <h3>9.4 Milestone alignment</h3>
+  <table>
+    <tr><th style="width:16mm">Week</th><th style="width:20mm">Version</th><th>Deliverable</th><th style="width:34mm">This document's sections</th></tr>
+    <tr><td>1</td><td>v0.1.0</td><td>Foundation &amp; GitHub OAuth + repo listing</td><td>§2, §3.1, §5</td></tr>
+    <tr><td>2</td><td>v0.2.0</td><td>Repository intelligence + Context Engine foundation</td><td>§3.2</td></tr>
+    <tr><td>3</td><td>v0.3.0</td><td>AI PR review + functional issue detection</td><td>§3.2, §4, §6.4</td></tr>
+    <tr><td>4</td><td>v0.4.0</td><td>Fix generation + docs &amp; weekly reports</td><td>§3.3, §5</td></tr>
+    <tr><td>5</td><td>v0.5.0</td><td>Open-source analysis &amp; mind maps</td><td>§2.2-C, §4, §6</td></tr>
+    <tr><td>6</td><td>v0.6.0</td><td>Contribution assistant &amp; skill matching</td><td>§4.2, §5</td></tr>
+    <tr><td>7</td><td>—</td><td>Testing, verification &amp; security</td><td>§9</td></tr>
+    <tr><td>8</td><td>v1.0.0</td><td>DevOps, deployment &amp; polish</td><td>§2.3, §7</td></tr>
+  </table>
+
+  <div class="footer-note">KIO · Technical Design Document v1.0 · Prepared by Vaibhav Kumar Kanojia · 1 September 2026 · Companion to PRD v1.1</div>
+</div>
+
+</body>
+</html>

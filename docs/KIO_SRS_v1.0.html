@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KIO — Software Requirements Specification v1.0</title>
+<style>
+  :root{
+    --ink:#0b1524;
+    --ink-2:#3d4a5c;
+    --ink-3:#6b7789;
+    --navy:#132f55;
+    --accent:#2456e6;
+    --line:#dde3ec;
+    --wash:#f4f6fa;
+    --wash-2:#eef2f9;
+    --good:#0e7a4d;
+    --warn:#b45309;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  @page{ size:A4; margin:16mm 15mm 18mm 15mm; }
+  html,body{ background:#fff; color:var(--ink);
+    font:10.2pt/1.55 "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page{ page-break-after:always; }
+  .page:last-child{ page-break-after:auto; }
+  h1,h2,h3,h4{ color:var(--navy); font-weight:600; letter-spacing:-0.01em; }
+  h2{ font-size:16pt; margin:0 0 4mm; padding-bottom:2mm; border-bottom:2px solid var(--navy); }
+  h2 .num{ color:var(--accent); margin-right:2mm; }
+  h3{ font-size:11.5pt; margin:5mm 0 2mm; }
+  h4{ font-size:10.2pt; margin:3.5mm 0 1.5mm; color:var(--ink); }
+  p{ margin:0 0 2.6mm; color:var(--ink-2); }
+  strong{ color:var(--ink); font-weight:600; }
+  ul{ margin:0 0 3mm 5mm; color:var(--ink-2); }
+  li{ margin-bottom:1.2mm; }
+  code, .mono{ font-family:"Cascadia Code","SF Mono",Consolas,monospace; font-size:8.8pt; }
+  code{ background:var(--wash); border:1px solid var(--line); border-radius:3px; padding:0 3px; color:var(--navy); }
+  pre{ background:var(--wash); border:1px solid var(--line); border-radius:6px; padding:3mm 4mm; font-family:"Cascadia Code",Consolas,monospace; font-size:8.2pt; line-height:1.55; color:var(--ink-2); white-space:pre; overflow:hidden; margin:2mm 0 3.5mm; page-break-inside:avoid; }
+  table{ width:100%; border-collapse:collapse; margin:2mm 0 4mm; font-size:9pt; }
+  th{ background:var(--navy); color:#fff; text-align:left; font-weight:600; padding:1.8mm 2.5mm; font-size:8.6pt; letter-spacing:.02em; }
+  td{ padding:1.6mm 2.5mm; border-bottom:1px solid var(--line); vertical-align:top; color:var(--ink-2); }
+  tr:nth-child(even) td{ background:var(--wash-2); }
+  tr{ page-break-inside:avoid; }
+  .kicker{ font-size:8.5pt; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:1.5mm; }
+  .panel{ background:var(--wash); border:1px solid var(--line); border-radius:6px; padding:3.5mm 4mm; margin:3mm 0; page-break-inside:avoid; }
+  .panel p:last-child{ margin-bottom:0; }
+  .callout{ border-left:3px solid var(--accent); background:var(--wash); padding:3mm 4mm; margin:3mm 0; border-radius:0 6px 6px 0; page-break-inside:avoid; }
+  .callout p{ margin:0; }
+  .two-col{ display:flex; gap:5mm; }
+  .two-col > div{ flex:1; }
+  .pill{ display:inline-block; font-size:7.8pt; font-weight:600; padding:.4mm 2.2mm; border-radius:99px; background:#e6edfb; color:var(--accent); letter-spacing:.03em; }
+  .pill.free{ background:#e2f3ea; color:var(--good); }
+  .pill.p0{ background:#fbe4e4; color:#b42318; }
+  .pill.p1{ background:#fdf0e0; color:var(--warn); }
+  .footer-note{ margin-top:6mm; padding-top:2mm; border-top:1px solid var(--line); font-size:8pt; color:var(--ink-3); text-align:center; }
+  .check{ color:var(--good); font-weight:700; }
+
+  /* Cover */
+  .cover{ height:250mm; display:flex; flex-direction:column; }
+  .cover .brandline{ height:3mm; background:linear-gradient(90deg,var(--navy),var(--accent)); border-radius:2px; }
+  .cover .mid{ flex:1; display:flex; flex-direction:column; justify-content:center; }
+  .cover h1{ font-size:32pt; line-height:1.14; letter-spacing:-0.02em; margin:4mm 0 3mm; }
+  .cover .sub{ font-size:13pt; color:var(--ink-2); max-width:152mm; }
+  .cover .meta{ margin-top:12mm; border-top:1px solid var(--line); }
+  .cover .meta table{ margin:0; font-size:9.5pt; }
+  .cover .meta td{ border:none; background:#fff !important; padding:1.8mm 0; }
+  .cover .meta td:first-child{ width:34mm; color:var(--ink-3); font-weight:600; font-size:8.5pt; text-transform:uppercase; letter-spacing:.08em; }
+  .toc td{ background:#fff !important; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<div class="page cover">
+  <div class="brandline"></div>
+  <div class="mid">
+    <div class="kicker">Software Requirements Specification · Pre-Development Pack</div>
+    <h1>KIO<br>SRS &amp; Build-Readiness<br>Specification</h1>
+    <p class="sub">Numbered functional and non-functional requirements, use cases, API contracts, environment setup, engineering conventions, test plan, and risk register — everything settled before the first line of code.</p>
+    <div class="meta">
+      <table>
+        <tr><td>Version</td><td>v1.0 — Requirements Baseline</td></tr>
+        <tr><td>Status</td><td>Approved for Implementation</td></tr>
+        <tr><td>Author</td><td>Vaibhav Kumar Kanojia</td></tr>
+        <tr><td>Date</td><td>1 September 2026</td></tr>
+        <tr><td>Companions</td><td>PRD v1.1 (product) · Technical Design v1.0 (architecture)</td></tr>
+        <tr><td>Cost model</td><td><span class="pill free">100% free tier</span>&nbsp; Every requirement is implementable on free plans — zero infrastructure spend</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="footer-note">KIO · SRS v1.0 · Prepared by Vaibhav Kumar Kanojia</div>
+</div>
+
+<!-- ================= 1. INTRODUCTION ================= -->
+<div class="page">
+  <h2><span class="num">1</span>Introduction</h2>
+
+  <h3>1.1 Purpose</h3>
+  <p>This SRS defines <em>what</em> KIO v1.0 must do, precisely enough that any implementation can be verified against it. The PRD explains the product; the Technical Design explains the architecture; this document is the contract between the two — every requirement here is numbered, testable, and traced to a PRD feature and a milestone week (§10).</p>
+
+  <h3>1.2 Scope</h3>
+  <p>KIO v1.0 covers two workflows on one platform: (a) the <strong>team workflow</strong> — GitHub-connected repository analysis, context-aware PR review, functional issue detection, fix generation, and sandboxed verification with mandatory human approval; and (b) the <strong>open-source explorer</strong> — unauthenticated public-repo analysis, interactive mind maps, and contribution matching. Out of scope: everything in PRD §10 (Slack/Jira/Sentry integrations, autonomous coding-agent behavior, private-repo explorer, deployment intelligence).</p>
+
+  <h3>1.3 Definitions</h3>
+  <table>
+    <tr><th style="width:34mm">Term</th><th>Meaning</th></tr>
+    <tr><td>Finding</td><td>A single evidence-based functional issue detected in a PR: severity + location + explanation + context evidence</td></tr>
+    <tr><td>Context Engine</td><td>Backend subsystem that selects related files/functions/tests for the LLM instead of sending the full repository</td></tr>
+    <tr><td>Proposed fix</td><td>A user-triggered, AI-generated code patch (unified diff) linked to one finding — never auto-applied</td></tr>
+    <tr><td>Verification run</td><td>Sandboxed execution of the repository's own tests against a proposed fix, plus AI re-review; outcome PASS / FAIL / PARTIAL / NEEDS_MANUAL</td></tr>
+    <tr><td>Approval gate</td><td>The mandatory explicit human action required before any content leaves KIO or affects a repository</td></tr>
+    <tr><td>Opportunity</td><td>An open issue in a public repo, classified by difficulty and tagged with skills</td></tr>
+  </table>
+
+  <h3>1.4 User classes</h3>
+  <table>
+    <tr><th style="width:44mm">Class</th><th style="width:22mm">Auth</th><th>Primary requirements</th></tr>
+    <tr><td>Engineering team lead</td><td>Clerk + GitHub</td><td>FR-C (reviews), FR-E (reports), consistency &amp; visibility</td></tr>
+    <tr><td>In-house developer</td><td>Clerk + GitHub</td><td>FR-C, FR-D (fixes), FR-E (docs)</td></tr>
+    <tr><td>OSS contributor (beginner)</td><td>None</td><td>FR-F (explorer, mind map, beginner issues, guidance)</td></tr>
+    <tr><td>OSS contributor (intermediate+)</td><td>Optional</td><td>FR-F (skill matching, fast structure understanding)</td></tr>
+  </table>
+
+  <h3>1.5 Assumptions &amp; dependencies</h3>
+  <ul>
+    <li>All infrastructure runs on permanently free plans (Vercel Hobby, Render free, Neon free Postgres, Upstash free, Clerk free auth, Groq free API, GitHub API/Actions). A requirement that cannot be met on free tier is a defect of this SRS, not a license to spend.</li>
+    <li>Target repositories are ≤ ~10k files; larger repos are analyzed capped and chunked.</li>
+    <li>GitHub is the only VCS in v1.0; the connector seam (Design §8) absorbs later providers.</li>
+    <li>LLM output is untrusted by default: every AI artifact is a draft until a human approves it.</li>
+  </ul>
+</div>
+
+<!-- ================= 2. FUNCTIONAL REQUIREMENTS A-C ================= -->
+<div class="page">
+  <h2><span class="num">2</span>Functional Requirements — Team Workflow</h2>
+  <p>Requirement IDs are stable and used in commits, tests, and the traceability matrix. <span class="pill p0">P0</span> = must ship in its milestone; <span class="pill p1">P1</span> = ship if milestone time allows, else next.</p>
+
+  <h3>Module A — Authentication &amp; GitHub connection</h3>
+  <table>
+    <tr><th style="width:14mm">ID</th><th style="width:8mm">Pri</th><th>Requirement</th><th style="width:58mm">Acceptance criteria</th></tr>
+    <tr><td><strong>FR-A1</strong></td><td>P0</td><td>Users sign up / sign in via <strong>Clerk</strong> (free tier); the backend verifies Clerk-issued JWTs on every authenticated request. Repository access is granted separately by connecting GitHub via OAuth (<code>/api/auth/github</code>) — GitHub OAuth is repo-connection, not login.</td><td>Clerk sign-in round-trip completes; backend rejects requests with missing/invalid Clerk JWT; GitHub connect flow completes independently</td></tr>
+    <tr><td><strong>FR-A2</strong></td><td>P0</td><td>GitHub access tokens are encrypted at rest (Fernet, env-managed key) and are never returned by any API, logged, or sent to the LLM.</td><td>DB inspection shows ciphertext only; grep of logs/api responses shows zero token material</td></tr>
+    <tr><td><strong>FR-A3</strong></td><td>P0</td><td>Authenticated users can list their accessible repositories (<code>GET /api/repos</code>) and connect selected ones to KIO.</td><td>List matches GitHub; connecting persists a <code>repositories</code> row</td></tr>
+  </table>
+
+  <h3>Module B — Repository intelligence</h3>
+  <table>
+    <tr><th style="width:14mm">ID</th><th style="width:8mm">Pri</th><th>Requirement</th><th style="width:58mm">Acceptance criteria</th></tr>
+    <tr><td><strong>FR-B1</strong></td><td>P0</td><td>KIO analyzes a connected repo's languages, frameworks, and structure (<code>POST /api/repos/{id}/analyze</code>), storing the result in <code>analysis_json</code>.</td><td>Analysis of a known fixture repo identifies its language, framework, and top-level module map correctly</td></tr>
+    <tr><td><strong>FR-B2</strong></td><td>P0</td><td>Analysis is re-runnable on demand and stamps <code>last_synced_at</code>; repos over the cap are analyzed chunked, never rejected.</td><td>Re-run updates timestamp; a 10k-file repo completes without OOM on 512 MB</td></tr>
+    <tr><td><strong>FR-B3</strong></td><td>P0</td><td>The stored analysis includes the import/relationship graph the Context Engine needs (files, functions, dependencies, tests).</td><td>Context retrieval (FR-C5) operates from stored analysis without re-cloning</td></tr>
+  </table>
+
+  <h3>Module C — PR review &amp; functional issue detection</h3>
+  <table>
+    <tr><th style="width:14mm">ID</th><th style="width:8mm">Pri</th><th>Requirement</th><th style="width:58mm">Acceptance criteria</th></tr>
+    <tr><td><strong>FR-C1</strong></td><td>P0</td><td>Given a PR diff, KIO generates an AI review draft (<code>POST /api/pr/review</code>) stored in <code>pr_reviews</code> with status <code>draft</code>.</td><td>Review returns in &lt; 60 s P95 for a typical diff; row status is <code>draft</code></td></tr>
+    <tr><td><strong>FR-C2</strong></td><td>P0</td><td>No review is ever posted to GitHub without explicit user approval; approval transitions <code>draft → approved → posted</code>.</td><td>No GitHub write occurs in any test without the approval API being called first</td></tr>
+    <tr><td><strong>FR-C3</strong></td><td>P1</td><td>Review history is stored per repo and browsable.</td><td>Past reviews list with PR number, date, status</td></tr>
+    <tr><td><strong>FR-C4</strong></td><td>P1</td><td>Large PRs are processed via the Redis-backed job queue with pollable job status.</td><td>A large-diff review returns 202 + job id; status endpoint reflects queued/running/done</td></tr>
+    <tr><td><strong>FR-C5</strong></td><td>P0</td><td>Context-aware retrieval (<code>POST /api/pr/context</code>) returns related files, functions, dependencies, and tests for a PR — never the full repository — within a token budget (~12K).</td><td>For fixture PRs, retrieved context contains the known-relevant files and excludes unrelated ones; payload ≤ budget</td></tr>
+    <tr><td><strong>FR-C6</strong></td><td>P0</td><td>Functional issue detection (<code>POST /api/pr/issues</code>) emits structured findings: severity (HIGH/MEDIUM/LOW), <code>issue_type</code>, file/line, and evidence in <code>context_json</code>.</td><td>Seeded-bug fixture PRs are detected; findings validate against the schema; false-positive rate measured (§9)</td></tr>
+    <tr><td><strong>FR-C7</strong></td><td>P0</td><td>Every finding carries an explanation covering what / where / why / impact; low-confidence findings are marked <em>Needs verification</em>, never stated as fact.</td><td>All four explanation fields present; uncertain findings carry the flag in API and UI</td></tr>
+  </table>
+</div>
+
+<!-- ================= 3. FUNCTIONAL REQUIREMENTS D-F ================= -->
+<div class="page">
+  <h2><span class="num">3</span>Functional Requirements — Fixes, Docs, Explorer</h2>
+
+  <h3>Module D — Fix generation &amp; verification</h3>
+  <table>
+    <tr><th style="width:14mm">ID</th><th style="width:8mm">Pri</th><th>Requirement</th><th style="width:58mm">Acceptance criteria</th></tr>
+    <tr><td><strong>FR-D1</strong></td><td>P1</td><td>Fix generation (<code>POST /api/pr/fix</code>) is strictly user-triggered per finding; KIO never generates fixes unprompted.</td><td>No <code>proposed_fixes</code> row exists without a corresponding user action in the audit trail</td></tr>
+    <tr><td><strong>FR-D2</strong></td><td>P1</td><td>A proposed fix is a unified diff plus affected-files list, stored as <code>draft</code>; it is never applied to any repository by KIO.</td><td>Diff applies cleanly with <code>git apply --check</code>; no KIO code path performs commit/push/PR-create</td></tr>
+    <tr><td><strong>FR-D3</strong></td><td>P1</td><td>Verification (<code>POST /api/pr/verify</code>) runs the repo's own declared tests against the patch in an isolated ephemeral workspace with time/resource limits, producing PASS / FAIL / PARTIAL / NEEDS_MANUAL with counts.</td><td>Fixture matrix: passing fix → PASS, breaking fix → FAIL, partial → PARTIAL, no tests → NEEDS_MANUAL; host filesystem untouched</td></tr>
+    <tr><td><strong>FR-D4</strong></td><td>P1</td><td>After verification, an AI re-review confirms the original issue is resolved and flags any new issues introduced.</td><td>Re-review output references the original finding id; regressions in fixtures are flagged</td></tr>
+    <tr><td><strong>FR-D5</strong></td><td>P0</td><td>Accepting or rejecting a fix is an explicit user decision (<code>accepted</code>/<code>rejected</code>); acceptance produces a downloadable/copyable patch and an optional user-confirmed GitHub action — never an automatic one.</td><td>Status transitions only via user API calls; all verification actions are logged</td></tr>
+  </table>
+
+  <h3>Module E — Documentation &amp; weekly reports</h3>
+  <table>
+    <tr><th style="width:14mm">ID</th><th style="width:8mm">Pri</th><th>Requirement</th><th style="width:58mm">Acceptance criteria</th></tr>
+    <tr><td><strong>FR-E1</strong></td><td>P0</td><td>KIO generates README and API documentation from stored repo analysis (<code>POST /api/docs/generate</code>).</td><td>Generated docs reference real modules/routes of the fixture repo; marked AI-generated until approved</td></tr>
+    <tr><td><strong>FR-E2</strong></td><td>P0</td><td>Weekly engineering reports (PR stats, issues, activity) are available on demand and on schedule (<code>GET /api/reports/weekly</code>).</td><td>Report reflects fixture activity window; scheduled run succeeds &gt; 95% (job logs)</td></tr>
+    <tr><td><strong>FR-E3</strong></td><td>P0</td><td>Docs and reports export to PDF using open-source generation (WeasyPrint).</td><td>Export produces a valid PDF ≤ 10 s for a typical report</td></tr>
+    <tr><td><strong>FR-E4</strong></td><td>P1</td><td>Scheduled delivery runs via Redis-backed cron.</td><td>Scheduler fires within ±5 min of configured time</td></tr>
+  </table>
+
+  <h3>Module F — Open-source explorer &amp; contribution assistant</h3>
+  <table>
+    <tr><th style="width:14mm">ID</th><th style="width:8mm">Pri</th><th>Requirement</th><th style="width:58mm">Acceptance criteria</th></tr>
+    <tr><td><strong>FR-F1</strong></td><td>P0</td><td>Anyone can analyze a public GitHub URL without auth (<code>POST /api/public/analyze</code>); results are cached 24 h keyed by URL.</td><td>Second request within TTL serves from cache (no GitHub calls); private URLs are rejected with a clear error</td></tr>
+    <tr><td><strong>FR-F2</strong></td><td>P0</td><td>The explorer renders an interactive D3 force-directed mind map (zoom / pan / click) from <code>GET /api/public/mindmap</code>.</td><td>Map renders &lt; 5 s for repos ≤ 10k files; node click opens the detail drawer</td></tr>
+    <tr><td><strong>FR-F3</strong></td><td>P0</td><td>Contribution opportunities are detected from open issues (<code>GET /api/public/contributions</code>).</td><td>Open issues of the fixture repo appear with links; closed issues excluded</td></tr>
+    <tr><td><strong>FR-F4</strong></td><td>P0</td><td>Each opportunity is classified beginner / intermediate / advanced (rule-based + LLM assist).</td><td>Labeled fixture set classifies with agreement ≥ 80%; user rating target ≥ 4/5 in-app</td></tr>
+    <tr><td><strong>FR-F5</strong></td><td>P1</td><td>Users can enter skills and get matched opportunities ranked by skill-tag overlap.</td><td>Matching is deterministic for a given input; irrelevant-skill queries return empty, not noise</td></tr>
+    <tr><td><strong>FR-F6</strong></td><td>P1</td><td>Step-by-step contribution guidance is generated per selected issue (<code>POST /api/contributions/guidance</code>).</td><td>Guidance names the actual files/areas of the target repo, not generic advice</td></tr>
+  </table>
+</div>
+
+<!-- ================= 4. USE CASES ================= -->
+<div class="page">
+  <h2><span class="num">4</span>Use Cases &amp; User Stories</h2>
+
+  <h3>4.1 Primary use cases</h3>
+
+  <h4>UC-1 — Review a pull request (covers FR-C1…C7)</h4>
+  <table>
+    <tr><th style="width:26mm">Actor</th><td>In-house developer (authenticated)</td></tr>
+    <tr><th>Precondition</th><td>Repo connected and analyzed (FR-A3, FR-B1)</td></tr>
+    <tr><th>Main flow</th><td>1. User opens a PR in KIO and requests a review → 2. Job queued; context retrieved (FR-C5) → 3. AI produces review draft + findings (FR-C6/C7) → 4. User triages findings in the workspace → 5. User approves the review draft (FR-C2)</td></tr>
+    <tr><th>Alternate</th><td>3a. Large diff → 202 + job polling (FR-C4). 4a. User rejects the draft → status stays <code>draft</code>, nothing leaves KIO</td></tr>
+    <tr><th>Postcondition</th><td>Review + findings persisted; GitHub untouched unless explicitly approved</td></tr>
+  </table>
+
+  <h4>UC-2 — Generate and verify a fix (covers FR-D1…D5)</h4>
+  <table>
+    <tr><th style="width:26mm">Actor</th><td>In-house developer</td></tr>
+    <tr><th>Precondition</th><td>An open finding exists (UC-1)</td></tr>
+    <tr><th>Main flow</th><td>1. User clicks <em>Generate Fix</em> on a finding → 2. Patch generated as diff (FR-D2) → 3. User clicks <em>Verify</em> → 4. Sandboxed tests + AI re-review run (FR-D3/D4) → 5. Badge shows PASS/FAIL/PARTIAL/NEEDS_MANUAL → 6. User accepts or rejects (FR-D5)</td></tr>
+    <tr><th>Alternate</th><td>4a. Repo has no tests → NEEDS_MANUAL with explanation. 6a. Rejected → fix archived, finding stays open</td></tr>
+    <tr><th>Postcondition</th><td>Full audit chain finding → fix → verification stored; no repository was modified by KIO</td></tr>
+  </table>
+
+  <h4>UC-3 — Explore a public repository (covers FR-F1…F6)</h4>
+  <table>
+    <tr><th style="width:26mm">Actor</th><td>OSS contributor (no account)</td></tr>
+    <tr><th>Main flow</th><td>1. Visitor pastes a public GitHub URL → 2. Cached or fresh analysis (FR-F1) → 3. Mind map renders (FR-F2) → 4. Visitor opens contribution opportunities, filtered by difficulty/skills (FR-F3…F5) → 5. Visitor requests step-by-step guidance for one issue (FR-F6)</td></tr>
+    <tr><th>Alternate</th><td>1a. Private/invalid URL → clear rejection message, no partial state</td></tr>
+    <tr><th>Postcondition</th><td>Analysis cached 24 h; zero auth data involved</td></tr>
+  </table>
+
+  <h3>4.2 User stories (acceptance in Given/When/Then)</h3>
+  <table>
+    <tr><th style="width:14mm">ID</th><th>Story</th><th style="width:64mm">Acceptance (G/W/T)</th></tr>
+    <tr><td>US-1</td><td>As a <strong>team lead</strong>, I want every PR reviewed with the same rigor, so review quality doesn't depend on who's available.</td><td><em>Given</em> a connected repo, <em>when</em> any PR is submitted for review, <em>then</em> a structured draft with severity-ranked findings exists within 60 s.</td></tr>
+    <tr><td>US-2</td><td>As a <strong>developer</strong>, I want to see why KIO flagged something, so I can trust or dismiss it quickly.</td><td><em>Given</em> a finding, <em>when</em> I open it, <em>then</em> I see what/where/why/impact plus the exact evidence files, each deep-linked.</td></tr>
+    <tr><td>US-3</td><td>As a <strong>developer</strong>, I want a verified patch I can apply myself, so I keep control of my repo.</td><td><em>Given</em> an accepted fix, <em>when</em> I download the patch, <em>then</em> <code>git apply</code> succeeds and KIO has made no repo changes itself.</td></tr>
+    <tr><td>US-4</td><td>As a <strong>team lead</strong>, I want a weekly report without asking anyone, so I have visibility for free.</td><td><em>Given</em> a scheduled report, <em>when</em> Monday 09:00 passes, <em>then</em> the report exists and exports to PDF.</td></tr>
+    <tr><td>US-5</td><td>As a <strong>beginner contributor</strong>, I want a visual map and a beginner-tagged issue, so I know where to start.</td><td><em>Given</em> a public repo URL, <em>when</em> analysis completes, <em>then</em> I can go from mind map → beginner issue → step-by-step guide without an account.</td></tr>
+    <tr><td>US-6</td><td>As an <strong>experienced contributor</strong>, I want skill-filtered issues, so I stop sifting trackers manually.</td><td><em>Given</em> my skill tags, <em>when</em> I filter opportunities, <em>then</em> results are ranked by tag overlap and each shows its difficulty.</td></tr>
+  </table>
+</div>
+
+<!-- ================= 5. API CONTRACTS ================= -->
+<div class="page">
+  <h2><span class="num">5</span>API Contracts (Representative)</h2>
+  <p>Contracts below are normative for shape; full OpenAPI is generated by FastAPI at <code>/docs</code> and must remain consistent with these. All responses are JSON; errors use <code>{"error": {"code", "message"}}</code> with proper HTTP status.</p>
+
+  <h4>POST /api/pr/review — generate review draft (FR-C1)</h4>
+  <pre>Request                                   Response 200 (small PR) / 202 (queued, FR-C4)
+{                                         {
+  "repo_id": "uuid",                        "review_id": "uuid",
+  "pr_number": 142                          "status": "draft",
+}                                           "findings_count": 3,
+                                            "job_id": null        // set when 202
+                                          }</pre>
+
+  <h4>POST /api/pr/issues — findings for a PR (FR-C6/C7)</h4>
+  <pre>Response 200
+{ "findings": [ {
+    "id": "uuid", "severity": "HIGH", "issue_type": "missing_validation",
+    "file_path": "api/orders.py", "line_number": 88,
+    "explanation": { "what": "...", "where": "...", "why": "...", "impact": "..." },
+    "needs_verification": false,
+    "context": { "related_files": ["models/order.py"], "functions": ["create_order"],
+                 "tests": ["tests/test_orders.py"] },
+    "suggested_fix": "Validate quantity > 0 before persisting"
+} ] }</pre>
+
+  <h4>POST /api/pr/verify — verify a proposed fix (FR-D3/D4)</h4>
+  <pre>Request                                   Response 200
+{ "fix_id": "uuid" }                      { "verification_status": "PARTIAL",
+                                            "tests_run": 24, "tests_passed": 22, "tests_failed": 2,
+                                            "re_review": { "original_issue_resolved": true,
+                                                           "new_issues": [] },
+                                            "log_ref": "uuid" }</pre>
+
+  <h4>POST /api/public/analyze — public explorer entry (FR-F1)</h4>
+  <pre>Request                                   Response 200
+{ "repo_url":                             { "cached": true, "cached_at": "2026-09-01T10:00:00Z",
+  "https://github.com/org/repo" }           "structure": { "languages": {...}, "modules": [...] },
+                                            "mindmap_ref": "/api/public/mindmap?repo=org/repo" }</pre>
+
+  <h4>Cross-cutting contract rules</h4>
+  <table>
+    <tr><th style="width:44mm">Rule</th><th>Detail</th></tr>
+    <tr><td>Auth</td><td>Clerk session JWT (verified server-side) for all <code>/api/*</code> except <code>/api/public/*</code> and <code>/api/contributions/guidance</code> (optional)</td></tr>
+    <tr><td>Idempotency</td><td>Re-submitting a review/fix/verify request for the same input returns the existing resource, not a duplicate</td></tr>
+    <tr><td>Async pattern</td><td>Any operation that may exceed 10 s returns <code>202 + job_id</code>; job status read from Postgres via <code>GET /api/jobs/{id}</code></td></tr>
+    <tr><td>Versioning</td><td>Breaking changes require <code>/api/v2/…</code>; v1 shapes are frozen at v1.0.0 release</td></tr>
+    <tr><td>Pagination</td><td>List endpoints accept <code>?limit&amp;cursor</code>; default limit 25, max 100</td></tr>
+  </table>
+</div>
+
+<!-- ================= 6. PRE-DEV SETUP ================= -->
+<div class="page">
+  <h2><span class="num">6</span>Pre-Development Setup Checklist <span class="pill free">all free</span></h2>
+  <p>Everything to provision <em>before</em> writing feature code — so implementation never blocks on accounts, keys, or scaffolding.</p>
+
+  <h3>6.1 Accounts &amp; keys to create (Day 0)</h3>
+  <table>
+    <tr><th style="width:8mm">✓</th><th style="width:30mm">Service</th><th>Action</th><th style="width:40mm">Produces</th></tr>
+    <tr><td class="check">☐</td><td>GitHub OAuth App</td><td>Settings → Developer settings → New OAuth App; callback = backend <code>/api/auth/github</code></td><td><code>GITHUB_CLIENT_ID</code>, <code>GITHUB_CLIENT_SECRET</code></td></tr>
+    <tr><td class="check">☐</td><td>Clerk</td><td>Create free application; copy keys. GitHub social login NOT needed — repos connect separately via KIO's <code>/api/auth/github</code> flow</td><td><code>CLERK_SECRET_KEY</code>, <code>NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code></td></tr>
+    <tr><td class="check">☐</td><td>Neon</td><td>Create free Postgres project; use the pooled connection string</td><td><code>DATABASE_URL</code></td></tr>
+    <tr><td class="check">☐</td><td>Upstash</td><td>Create free Redis database (closest region to Render)</td><td><code>REDIS_URL</code></td></tr>
+    <tr><td class="check">☐</td><td>Groq</td><td>Create free API key</td><td><code>GROQ_API_KEY</code></td></tr>
+    <tr><td class="check">☐</td><td>Render</td><td>Create free web service (deploy later); add env vars</td><td>Backend URL</td></tr>
+    <tr><td class="check">☐</td><td>Vercel</td><td>Import frontend repo on Hobby; add env vars</td><td>Frontend URL</td></tr>
+    <tr><td class="check">☐</td><td>Ollama (optional)</td><td>Local install for fallback provider dev</td><td>Local endpoint</td></tr>
+  </table>
+
+  <h3>6.2 Environment variables (single source of truth)</h3>
+  <table>
+    <tr><th style="width:44mm">Variable</th><th style="width:22mm">Where</th><th>Purpose</th></tr>
+    <tr><td><code>GITHUB_CLIENT_ID / _SECRET</code></td><td>Backend</td><td>OAuth app credentials</td></tr>
+    <tr><td><code>GITHUB_REDIRECT_URI</code></td><td>Backend</td><td>OAuth callback URL per environment</td></tr>
+    <tr><td><code>DATABASE_URL</code></td><td>Backend</td><td>Neon pooled Postgres connection</td></tr>
+    <tr><td><code>REDIS_URL</code></td><td>Backend</td><td>Upstash Redis (cache + RQ)</td></tr>
+    <tr><td><code>GROQ_API_KEY</code></td><td>Backend</td><td>Primary LLM provider</td></tr>
+    <tr><td><code>LLM_PROVIDER</code></td><td>Backend</td><td><code>groq</code> (default) | <code>ollama</code></td></tr>
+    <tr><td><code>TOKEN_ENCRYPTION_KEY</code></td><td>Backend</td><td>Fernet key for GitHub tokens (FR-A2)</td></tr>
+    <tr><td><code>CLERK_SECRET_KEY</code></td><td>Backend + Next.js server</td><td>Clerk backend API access; also required by Clerk's Next.js middleware on the Vercel <em>server</em> side (never <code>NEXT_PUBLIC_</code>, never reaches the browser) — see ADR-0001</td></tr>
+    <tr><td><code>FRONTEND_URL</code></td><td>Backend</td><td>CORS allow-origin</td></tr>
+    <tr><td><code>NEXT_PUBLIC_API_URL</code></td><td>Frontend</td><td>Backend base URL</td></tr>
+    <tr><td><code>NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code></td><td>Frontend</td><td>Clerk client SDK (public by design) — these two are the only frontend env vars; no secrets ever ship to the frontend</td></tr>
+  </table>
+  <p>Rule: <code>.env.example</code> committed with every variable named and documented; real values only in Render/Vercel dashboards and local untracked <code>.env</code>.</p>
+
+  <h3>6.3 Repository scaffold &amp; engineering conventions</h3>
+  <div class="two-col">
+    <div>
+      <table>
+        <tr><th>Item</th><th>Convention</th></tr>
+        <tr><td>Repo layout</td><td>Monorepo: <code>frontend/</code>, <code>backend/</code>, <code>docs/</code></td></tr>
+        <tr><td>Branching</td><td><code>main</code> protected; work on <code>feat/&lt;fr-id&gt;-slug</code>, <code>fix/…</code>; merge via PR only</td></tr>
+        <tr><td>Commits</td><td>Conventional Commits; body references FR ids (e.g. <code>feat(pr-review): draft generation [FR-C1]</code>)</td></tr>
+        <tr><td>Versioning</td><td>Tags follow PRD milestones: v0.1.0 … v1.0.0</td></tr>
+      </table>
+    </div>
+    <div>
+      <table>
+        <tr><th>Item</th><th>Convention</th></tr>
+        <tr><td>Backend quality</td><td><code>ruff</code> + <code>mypy</code> + <code>pytest</code>; ≥ 80% coverage on <code>services/</code></td></tr>
+        <tr><td>Frontend quality</td><td><code>eslint</code> + <code>tsc --noEmit</code> + <code>vitest</code>; Playwright smoke on the two golden paths (UC-1, UC-3)</td></tr>
+        <tr><td>CI gate</td><td>All of the above green before merge (GitHub Actions, free)</td></tr>
+        <tr><td>Migrations</td><td>Alembic, one migration per schema change, reversible</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3>6.4 Definition of Done (per feature)</h3>
+  <ul>
+    <li>Acceptance criteria of its FR pass via automated test (or documented manual step for UI-only polish).</li>
+    <li>Lint, types, and tests green in CI; no new console errors.</li>
+    <li>Security checklist respected: no secrets in code, no token leakage paths, approval gate intact.</li>
+    <li>UI matches the design-system tokens (Design §6) — no ad-hoc colors or spacing.</li>
+    <li>Docs touched if behavior changed (README section or API docstring → OpenAPI).</li>
+  </ul>
+</div>
+
+<!-- ================= 7. NFR ================= -->
+<div class="page">
+  <h2><span class="num">7</span>Non-Functional Requirements</h2>
+  <table>
+    <tr><th style="width:16mm">ID</th><th style="width:24mm">Category</th><th>Requirement</th><th style="width:44mm">Verification</th></tr>
+    <tr><td><strong>NFR-1</strong></td><td>Performance</td><td>AI PR review turnaround &lt; 60 s at P95 for a typical diff</td><td>Backend job duration logs over fixture set</td></tr>
+    <tr><td><strong>NFR-2</strong></td><td>Performance</td><td>Public repo analysis + mind map render &lt; 5 s for repos ≤ 10k files</td><td>Frontend load timing</td></tr>
+    <tr><td><strong>NFR-3</strong></td><td>Performance</td><td>Non-AI API routes &lt; 500 ms</td><td>Middleware timing, P95 in logs</td></tr>
+    <tr><td><strong>NFR-4</strong></td><td>Reliability</td><td>Weekly report generation success rate &gt; 95%</td><td>Scheduled job logs</td></tr>
+    <tr><td><strong>NFR-5</strong></td><td>Security</td><td>GitHub tokens encrypted at rest; never logged, never sent to LLM or frontend</td><td>Code review + log/response audit tests</td></tr>
+    <tr><td><strong>NFR-6</strong></td><td>Security</td><td>AI-generated code never executes on host or in production; verification only in isolated ephemeral workspaces, actions logged</td><td>Sandbox escape test suite; log completeness check</td></tr>
+    <tr><td><strong>NFR-7</strong></td><td>Security</td><td>No repository-changing action without explicit approval; KIO never auto-commits/pushes/creates PRs</td><td>Static audit: no write-path without approval precondition</td></tr>
+    <tr><td><strong>NFR-8</strong></td><td>Security</td><td>Open-source analysis restricted to public repositories</td><td>Private-URL rejection tests</td></tr>
+    <tr><td><strong>NFR-9</strong></td><td>Scalability</td><td>Backend stateless; all long work behind Redis queues; repo analysis capped/chunked at ~10k files</td><td>Restart-under-load test; large-repo fixture</td></tr>
+    <tr><td><strong>NFR-10</strong></td><td>Cost</td><td>v1.0 operates entirely within free tiers (§7 of Design doc); breaching a free limit is a monitored event, not silent degradation</td><td>Usage dashboards per provider, monthly review</td></tr>
+    <tr><td><strong>NFR-11</strong></td><td>Usability</td><td>WCAG 2.1 AA contrast; findings workspace fully keyboard-navigable; severity never conveyed by color alone</td><td>axe-core CI check + manual keyboard pass</td></tr>
+    <tr><td><strong>NFR-12</strong></td><td>Transparency</td><td>Every AI artifact is labeled AI-generated until approved; uncertain findings marked “Needs verification”</td><td>UI audit against fixture findings</td></tr>
+    <tr><td><strong>NFR-13</strong></td><td>Availability</td><td>Free-tier cold starts (&lt; 60 s) are surfaced as a warm-up state, never as an error</td><td>Cold-start UX test after forced sleep</td></tr>
+  </table>
+
+  <div class="callout"><p><strong>Precedence rule.</strong> Where a functional requirement and a security NFR conflict, the security NFR wins — specifically NFR-5…NFR-8 can never be relaxed to meet a deadline or a performance budget.</p></div>
+</div>
+
+<!-- ================= 8. TEST PLAN ================= -->
+<div class="page">
+  <h2><span class="num">8</span>Test Plan</h2>
+
+  <h3>8.1 Test levels</h3>
+  <table>
+    <tr><th style="width:30mm">Level</th><th style="width:34mm">Tooling</th><th>Scope</th></tr>
+    <tr><td>Unit (backend)</td><td>pytest + fakes</td><td>All <code>services/</code> with injected fake GitHub/LLM/DB; ≥ 80% coverage</td></tr>
+    <tr><td>Unit (frontend)</td><td>vitest + RTL</td><td>Components with logic: FindingCard, DiffViewer, VerificationBadge, JobStatus</td></tr>
+    <tr><td>Contract</td><td>schemathesis vs OpenAPI</td><td>Every endpoint matches §5 shapes; error envelope consistency</td></tr>
+    <tr><td>Integration</td><td>pytest + test DB/Redis</td><td>Queue round-trips, migrations, OAuth flow with recorded GitHub cassettes</td></tr>
+    <tr><td>E2E</td><td>Playwright</td><td>Golden paths UC-1 (review→approve) and UC-3 (URL→mind map→guidance)</td></tr>
+    <tr><td>AI evaluation</td><td>Fixture harness</td><td>§8.2 — AI output is measured, never assumed correct</td></tr>
+  </table>
+
+  <h3>8.2 AI evaluation harness (PRD §7.4 made concrete)</h3>
+  <ul>
+    <li><strong>Seeded-bug corpus:</strong> ~20 fixture PRs across Python/TypeScript with known injected defects (missing validation, broken dependency, wrong branch logic, missing test). Metrics: detection rate, false-positive rate, severity agreement.</li>
+    <li><strong>Context correctness:</strong> for each fixture PR, the known-relevant file set must be retrieved (recall) without dragging in unrelated files (precision), inside the token budget.</li>
+    <li><strong>Patch matrix:</strong> valid fix / invalid diff / fix that breaks other tests / fix without tests → expected PASS / generation-error / FAIL-or-PARTIAL / NEEDS_MANUAL respectively, including regression detection.</li>
+    <li><strong>Limits:</strong> oversized PRs and near-context-window inputs degrade gracefully (chunking or explicit “too large” response — never a 500); GitHub rate-limit exhaustion is simulated and surfaced.</li>
+    <li><strong>Security boundaries:</strong> attempted sandbox escapes, AI output containing shell commands (must never execute), token-leak probes in prompts and logs, and full approval-flow bypass attempts.</li>
+  </ul>
+
+  <h3>8.3 Entry/exit criteria per milestone</h3>
+  <table>
+    <tr><th style="width:22mm">Milestone</th><th>Exit criteria (beyond DoD)</th></tr>
+    <tr><td>v0.1.0</td><td>OAuth E2E green; token encryption audit passes (NFR-5)</td></tr>
+    <tr><td>v0.2.0</td><td>Analysis fixtures correct; 10k-file repo within memory budget</td></tr>
+    <tr><td>v0.3.0</td><td>Seeded-bug detection ≥ agreed baseline; NFR-1 met on fixtures</td></tr>
+    <tr><td>v0.4.0</td><td>Full patch matrix green; sandbox isolation tests pass (NFR-6)</td></tr>
+    <tr><td>v0.5.0</td><td>NFR-2 met; cache behavior (FR-F1) verified</td></tr>
+    <tr><td>v0.6.0</td><td>Difficulty classification ≥ 80% agreement on labeled set</td></tr>
+    <tr><td>Week 7</td><td>Entire §8.2 harness green; security suite green; axe-core clean</td></tr>
+    <tr><td>v1.0.0</td><td>Golden-path E2E green on production URLs; free-tier usage within limits</td></tr>
+  </table>
+</div>
+
+<!-- ================= 9. RISKS ================= -->
+<div class="page">
+  <h2><span class="num">9</span>Risk Register</h2>
+  <table>
+    <tr><th style="width:12mm">ID</th><th>Risk</th><th style="width:14mm">Prob.</th><th style="width:14mm">Impact</th><th style="width:62mm">Mitigation (designed in)</th></tr>
+    <tr><td>R-1</td><td>LLM findings unreliable (false positives erode trust)</td><td>High</td><td>High</td><td>Evidence-based findings, “Needs verification” flag (FR-C7), evaluation harness with measured FP rate (§8.2), verification loop (FR-D3/D4)</td></tr>
+    <tr><td>R-2</td><td>Groq free-tier rate limits block review bursts</td><td>Medium</td><td>Medium</td><td>Queue + exponential backoff (FR-C4), token-budgeted context (FR-C5), Ollama fallback provider seam</td></tr>
+    <tr><td>R-3</td><td>Render cold starts make demos feel broken</td><td>High</td><td>Low</td><td>Warm-up UX state (NFR-13), scheduled health ping via free GitHub Action</td></tr>
+    <tr><td>R-4</td><td>Neon 0.5 GB ceiling reached by JSON blobs</td><td>Medium</td><td>Medium</td><td>Size-capped <code>analysis_json</code>/<code>verification_output</code>, 24 h public-cache TTL, monthly usage review (NFR-10)</td></tr>
+    <tr><td>R-5</td><td>GitHub API rate-limit exhaustion on public explorer</td><td>Medium</td><td>Medium</td><td>ETag conditional requests, 24 h analysis cache (FR-F1), server token pooling</td></tr>
+    <tr><td>R-6</td><td>Sandbox escape / AI-generated code executes where it shouldn't</td><td>Low</td><td>Critical</td><td>NFR-6 isolation, only repo-declared test commands run, escape test suite, action logging; precedence rule §7</td></tr>
+    <tr><td>R-7</td><td>Scope creep toward autonomous agent behavior</td><td>Medium</td><td>High</td><td>Approval gate is a hard invariant (NFR-7, FR-D5); PRD §10 exclusion restated in DoD security checklist</td></tr>
+    <tr><td>R-8</td><td>8-week solo timeline slips</td><td>Medium</td><td>Medium</td><td>P0/P1 split per module; P1s (history, scheduling, skill matching) are droppable without breaking golden paths</td></tr>
+    <tr><td>R-9</td><td>Mind map unreadable on very large repos</td><td>Medium</td><td>Low</td><td>Node collapsing by directory depth, 10k-file cap, PRD open question tracked for post-v1</td></tr>
+  </table>
+
+  <h3>Escalation rule</h3>
+  <p>Any risk observed at higher probability/impact than registered gets a written decision (accept / mitigate / descope) before the next milestone tag — recorded in <code>docs/decisions/</code> as a one-page ADR.</p>
+</div>
+
+<!-- ================= 10. TRACEABILITY ================= -->
+<div class="page">
+  <h2><span class="num">10</span>Traceability Matrix</h2>
+  <p>Every functional requirement maps to its PRD origin, its milestone, and its verification. This table is the implementation order of record — build top to bottom.</p>
+  <table>
+    <tr><th style="width:16mm">FR</th><th style="width:22mm">PRD source</th><th style="width:18mm">Milestone</th><th style="width:22mm">Design §</th><th>Verified by</th></tr>
+    <tr><td>FR-A1…A3</td><td>§5.1 (P0, Phase 1)</td><td>W1 · v0.1.0</td><td>§2, §3.1</td><td>OAuth E2E, encryption audit</td></tr>
+    <tr><td>FR-B1…B3</td><td>§5.1 (P0, Phase 1)</td><td>W2 · v0.2.0</td><td>§3.1–3.2</td><td>Analysis fixtures, memory budget test</td></tr>
+    <tr><td>FR-C1…C2</td><td>§5.1 (P0, Phase 1)</td><td>W3 · v0.3.0</td><td>§3.2, §4</td><td>NFR-1 timing, approval-gate tests</td></tr>
+    <tr><td>FR-C5…C7</td><td>§5.1 [NEW] (P0, Ph 2–3)</td><td>W3 · v0.3.0</td><td>§3.2</td><td>Context precision/recall, seeded-bug corpus</td></tr>
+    <tr><td>FR-C3…C4</td><td>§5.1 (P1, Phase 2)</td><td>W3–4</td><td>§3.1</td><td>Queue integration tests</td></tr>
+    <tr><td>FR-D1…D5</td><td>§5.1 [NEW] (P1, Ph 4)</td><td>W4 · v0.4.0</td><td>§3.3</td><td>Patch matrix, sandbox isolation suite</td></tr>
+    <tr><td>FR-E1…E4</td><td>§5.2 (P0/P1, Ph 2)</td><td>W4 · v0.4.0</td><td>§3.1</td><td>Report success logs (NFR-4), PDF export test</td></tr>
+    <tr><td>FR-F1…F4</td><td>§5.3 (P0, Phase 3)</td><td>W5 · v0.5.0</td><td>§2.2-C, §4</td><td>Cache tests, NFR-2 timing, classification agreement</td></tr>
+    <tr><td>FR-F5…F6</td><td>§5.3 (P1, Phase 4)</td><td>W6 · v0.6.0</td><td>§4.2</td><td>Deterministic matching tests, guidance fixtures</td></tr>
+    <tr><td>—</td><td>§7.4 Testing</td><td>W7</td><td>§9</td><td>Full §8 harness + security suite</td></tr>
+    <tr><td>—</td><td>§8 v1.0.0</td><td>W8</td><td>§2.3, §7</td><td>Golden-path E2E on production, free-tier usage check</td></tr>
+  </table>
+
+  <h3>Document set — ready to build</h3>
+  <table>
+    <tr><th style="width:52mm">Document</th><th style="width:24mm">Status</th><th>Role</th></tr>
+    <tr><td>PRD v1.1</td><td>In review</td><td>What & why — product, personas, features, milestones</td></tr>
+    <tr><td>Technical Design v1.0</td><td>Baseline</td><td>How — architecture, schema, UI/UX system, free-tier map, connector roadmap</td></tr>
+    <tr><td>SRS v1.0 (this doc)</td><td>Baseline</td><td>Exactly what & how verified — requirements, contracts, setup, tests, risks</td></tr>
+  </table>
+
+  <div class="callout"><p><strong>Start signal.</strong> With the Day-0 checklist (§6.1) complete, Week 1 begins at FR-A1. Nothing else in this document blocks the first commit.</p></div>
+
+  <div class="footer-note">KIO · Software Requirements Specification v1.0 · Prepared by Vaibhav Kumar Kanojia · 1 September 2026 · Companion to PRD v1.1 and Technical Design v1.0</div>
+</div>
+
+</body>
+</html>

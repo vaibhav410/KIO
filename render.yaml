@@ -1,0 +1,81 @@
+# Render Blueprint for the KIO backend (SRS §8, W8).
+#
+# One file covers the whole backend deploy: Python version, install, migrations, start
+# command and health check. No Dockerfile or Procfile is needed - Render's native Python
+# runtime handles this cleanly.
+#
+# Secrets are declared with `sync: false`, which means Render prompts for them once and never
+# stores them in git. Nothing here contains a real value.
+services:
+  - type: web
+    name: kio-backend
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: backend
+    # Python 3.12 - pyproject requires >=3.12 and the sandbox assumes it.
+    # Migrations run in the build, not at start-up: the app must never meet a schema it does
+    # not know, and nothing destructive ever runs when a worker boots. Render's dedicated
+    # preDeployCommand would be the tidier home for this, but it is a paid-plan feature - on
+    # the free plan the build step is the correct place. Every migration is additive and
+    # reversible, so applying it before the new code is live is safe.
+    buildCommand: pip install --upgrade pip && pip install -e . && alembic upgrade head
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: LOG_LEVEL
+        value: INFO
+
+      # ---- data stores -------------------------------------------------------------------
+      # Neon pooled connection string. The app refuses to boot in production without it
+      # rather than falling back to SQLite on an ephemeral disk.
+      - key: DATABASE_URL
+        sync: false
+      # Upstash. Optional: the scheduler uses it for locking, and /healthz reports it as
+      # degraded rather than failing the health check when it is down.
+      - key: REDIS_URL
+        sync: false
+
+      # ---- auth and secrets ---------------------------------------------------------------
+      - key: TOKEN_ENCRYPTION_KEY # Fernet key; GitHub tokens are encrypted at rest with it
+        sync: false
+      - key: CLERK_ISSUER
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+
+      # ---- GitHub OAuth (repository connection only, never login) --------------------------
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      # Must match the OAuth App's Authorization callback URL exactly, including the path:
+      #   https://<this-service>.onrender.com/api/auth/github/callback
+      # Render cannot build that by concatenation, so it is set once by hand.
+      - key: GITHUB_REDIRECT_URI
+        sync: false
+      # The deployed frontend: CORS allow-origin and where the OAuth flow returns to.
+      - key: FRONTEND_URL
+        sync: false
+
+      # ---- LLM providers (ADR-0012) --------------------------------------------------------
+      # Free tiers only. Paid providers (openai, aimlapi) are opt-in by name and deliberately
+      # absent here, so a stray key can never bill this deployment.
+      - key: LLM_PROVIDER_ORDER
+        value: openrouter,groq,gemini
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+
+      # ---- writes ---------------------------------------------------------------------------
+      # The approval gate is in code; this is the deployment-wide kill switch. false turns
+      # every GitHub write endpoint into a 409.
+      - key: GITHUB_WRITES_ENABLED
+        value: "true"

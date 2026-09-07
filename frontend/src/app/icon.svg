@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none">
+  <!--
+    Browser-tab icon. Same fused K-I-O letterform as the in-app mark, but given the brand
+    surface as a tile: a favicon has to hold up on a light tab strip and a dark one, and a
+    transparent mark disappears on one of them.
+  -->
+  <rect width="40" height="40" rx="9" fill="#1A181D" />
+  <g transform="translate(2.1 4)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7.5 5.5v21" stroke="#EDEAF0" />
+    <path d="M7.5 16.5L15 8.5M7.5 16.5L15 24.5" stroke="#EDEAF0" />
+    <circle cx="22.7" cy="16.5" r="5.6" stroke="#3DDC97" />
+  </g>
+</svg>
