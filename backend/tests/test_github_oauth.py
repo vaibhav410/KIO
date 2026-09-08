@@ -175,6 +175,21 @@ def test_a_failed_callback_still_lands_on_the_origin_that_started_it(client: Tes
     assert "access_denied" in res.headers["location"]
 
 
+def test_a_split_deployment_can_connect_github(client: TestClient) -> None:
+    """The production shape: frontend on one domain, backend on another. These hosts always
+    differ, and the flow works - GitHub sends the browser to the registered callback whatever
+    origin it started from. An earlier guard compared the two hosts and refused, which broke
+    every real deployment."""
+    client.app.state.settings.github_redirect_uri = (
+        "https://kio-backend-58ho.onrender.com/api/auth/github/callback"
+    )
+    client.app.state.settings.cors_extra_origins = "https://kio-six.vercel.app"
+
+    res = client.get("/api/auth/github", headers={**auth(), "Origin": "https://kio-six.vercel.app"})
+    assert res.status_code == 200, res.text
+    assert "authorize" in res.json()["authorize_url"]
+
+
 def test_connect_from_a_host_the_callback_cannot_reach_is_refused_with_guidance(
     client: TestClient,
 ) -> None:

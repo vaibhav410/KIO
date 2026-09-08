@@ -34,3 +34,6 @@ frontend/ai-code-reviews-coderabbit-try-for-free.-svgs/
 
 # v0 template kept only as a design reference (ported into src/components/landing)
 frontend/nexus-saa-s-ai-platform/
+
+# scratch files from deployment tooling
+*.tmp

@@ -34,29 +34,40 @@ def _return_origin(request: Request, settings: Settings) -> str | None:
     return origin if origin and origin in settings.allowed_origins else None
 
 
-def _reject_unreachable_callback(request: Request, settings: Settings) -> None:
-    """Refuse a connection GitHub or the browser cannot possibly complete.
+#: Hosts only the machine itself can reach. A callback on one of these is unreachable from
+#: any other device, which is the situation this guard exists for.
+_LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})  # noqa: S104 - matched, not bound
 
-    A GitHub OAuth App has exactly one registered callback URL, and GitHub refuses any
-    redirect_uri on a different host ("The redirect_uri is not associated with this
-    application"). So when KIO is opened from a host the callback does not point at - a phone
-    on the LAN, typically - the flow is doomed before it starts. Saying so here is far better
-    than handing the user GitHub's security warning, especially because the connection is
-    stored per account: doing it once from the callback's own host is all that is needed.
+
+def _reject_unreachable_callback(request: Request, settings: Settings) -> None:
+    """Refuse only a connection the browser genuinely cannot complete.
+
+    GitHub sends the browser to the OAuth app's registered callback. That works from any
+    origin - a frontend on Vercel and a backend on Render are *always* different hosts, and
+    that is the normal production shape. The one case that cannot work is a callback pointing
+    at loopback: a phone, or any other device, cannot reach the developer's own machine.
+
+    So the test is reachability, not host equality. An earlier version compared the two hosts
+    and refused whenever they differed, which blocked every split deployment.
     """
     origin = (request.headers.get("origin") or "").rstrip("/")
     if not origin:
         return  # not a browser call we can judge; let it proceed
     browsing = urlsplit(origin).hostname
     callback = urlsplit(settings.github_redirect_uri)
-    if not browsing or not callback.hostname or browsing == callback.hostname:
+    if not browsing or not callback.hostname:
         return
+    if callback.hostname not in _LOOPBACK:
+        return  # a routable callback works from anywhere
+    if browsing in _LOOPBACK:
+        return  # same machine: the loopback callback is reachable
+
     where = f"{callback.scheme}://{callback.netloc}".replace(":8000", ":3000")
     raise ConflictError(
-        "GitHub will not finish a connection started from this address. Its OAuth app is "
-        f"registered to call back to '{callback.hostname}', but you are using KIO on "
-        f"'{browsing}'. Connect GitHub once at {where} - the connection is stored against "
-        "your KIO account, so this device is then connected too, with nothing to do here.",
+        "This device cannot finish a GitHub connection: KIO is configured to complete it at "
+        f"'{callback.hostname}', which only the machine running KIO can reach, but you are "
+        f"using KIO on '{browsing}'. Connect GitHub once at {where} - the connection is "
+        "stored against your KIO account, so this device is then connected too.",
         details={
             "browsing_host": browsing,
             "callback_url": settings.github_redirect_uri,

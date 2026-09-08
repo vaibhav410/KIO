@@ -61,6 +61,9 @@ export function WarmupBanner() {
 
   if (state === "idle") return null;
 
+  /** A deployed backend is never something the visitor can start themselves. */
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(API_URL);
+
   const copy: Record<Exclude<State, "idle">, { text: string; cls: string }> = {
     waking: {
       text: "Waking up the KIO backend - first request after idle can take up to a minute.",
@@ -71,7 +74,11 @@ export function WarmupBanner() {
       cls: "bg-warning-soft text-sev-medium border-sev-medium/20",
     },
     down: {
-      text: `Cannot reach the KIO backend at ${API_URL}. Retrying automatically - start it with start-kio.cmd if it is not running.`,
+      // "start it with start-kio.cmd" is only useful to someone running KIO on their own
+      // machine; a deployed user has no such script and the free instance is simply asleep.
+      text: isLocal
+        ? `Cannot reach the KIO backend at ${API_URL}. Retrying automatically - start it with start-kio.cmd if it is not running.`
+        : "Cannot reach the KIO backend. It may be waking from idle, which can take up to a minute. Retrying automatically.",
       cls: "bg-danger-soft text-sev-high border-sev-high/20",
     },
   };
