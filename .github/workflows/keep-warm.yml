@@ -1,0 +1,16 @@
+name: Keep backend warm
+
+# Render's free instance sleeps after 15 min idle (Design §2.3). This pings /healthz during
+# working hours so demos stay responsive. Set BACKEND_URL as a repository variable.
+
+on:
+  schedule:
+    - cron: "*/10 3-16 * * 1-5" # every 10 min, 03:00-16:59 UTC (08:30-22:30 IST), weekdays
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.BACKEND_URL != '' }}
+    steps:
+      - run: curl -fsS --max-time 60 "${{ vars.BACKEND_URL }}/healthz" || echo "backend not ready yet"
