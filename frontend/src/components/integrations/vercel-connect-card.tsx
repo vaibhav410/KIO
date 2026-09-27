@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ExternalLink, RefreshCw, Rocket, Triangle, Unplug } from "lucide-react";
+import { RefreshCw, Rocket, Triangle, Unplug } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,7 +10,6 @@ import {
   ACTION,
   Field,
   IntegrationCard,
-  LinkButton,
   SELECT,
   statusOf,
 } from "@/components/integrations/integration-card";
@@ -143,11 +142,6 @@ export function VercelConnectCard({
           <Rocket className="size-4" aria-hidden /> Open deployments
         </Link>
       ) : null}
-      {production?.url ? (
-        <LinkButton href={production.url}>
-          <ExternalLink className="size-4" aria-hidden /> View deployment
-        </LinkButton>
-      ) : null}
     </>
   );
 
@@ -225,7 +219,7 @@ export function VercelConnectCard({
             ) : deploy.isError ? (
               <Notice tone="warning">{message(deploy.error, "Unable to load deployment status.")}</Notice>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Production">
                   <span className="inline-flex items-center gap-2">
                     <span aria-hidden className={`size-2 rounded-full ${prodState.dot}`} />

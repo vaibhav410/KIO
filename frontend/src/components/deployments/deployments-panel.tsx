@@ -65,7 +65,7 @@ export function DeploymentsPanel({ initial }: { initial: Deployment[] }) {
         d.project.toLowerCase().includes(needle)
       );
     });
-8bbbbbbbbbbbbbbbbbbbbb
+  }, [list.data, status, env, search]);
 
   return (
     <div className="space-y-4">
