@@ -585,6 +585,39 @@ def test_deployment_detail_includes_error_fields(client: TestClient, vercel_api,
     assert TOKEN not in res.text  # no credential ever reaches the response
 
 
+def test_deployment_detail_maps_readystate_when_state_is_absent(
+    client: TestClient, vercel_api, connector
+) -> None:
+    """Regression: Vercel's real GET /v13/deployments/{id} response has no top-level "state"
+    key at all (confirmed against Vercel's own published schema) - only "readyState" and a
+    separate "status" field KIO does not use. The `_dep()` test helper sets both "state" and
+    "readyState" to the same value, which would hide a broken fallback; this test uses the
+    real-world shape directly to prove `_to_deployment` still derives the right state from
+    readyState alone, and that GET /api/deployments/{id} reports it as "state" in the body."""
+    vercel_api.deployments = [
+        {
+            "uid": "dpl_5nZDgbD1Q2wuLhSzNDM4j7g7W4q7",
+            "name": "formforge-ai",
+            "url": "formforge-ai.vercel.app",
+            "readyState": "ERROR",
+            "status": "ERROR",
+            "target": "production",
+            "created": 1_800_000_000_000,
+            "ready": None,
+            "inspectorUrl": "https://vercel.com/x/dpl_5nZDgbD1Q2wuLhSzNDM4j7g7W4q7",
+            "errorCode": None,
+            "errorMessage": None,
+            "projectSettings": {"framework": "other"},
+            "meta": {},
+        }
+    ]
+    _use_fake_vercel(client, connector)
+    _connect(client)
+    res = client.get("/api/deployments/dpl_5nZDgbD1Q2wuLhSzNDM4j7g7W4q7", headers=auth())
+    assert res.status_code == 200, res.text
+    assert res.json()["state"] == "ERROR"
+
+
 def test_analysis_endpoint_end_to_end(
     client: TestClient, vercel_api, connector, llm: FakeProvider
 ) -> None:
