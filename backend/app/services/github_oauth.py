@@ -38,11 +38,22 @@ def _b64d(text: str) -> bytes:
 
 
 class OAuthStateCodec:
-    """Signed, expiring state: binds the GitHub callback to the KIO user who started it."""
+    """Signed, expiring state: binds an OAuth callback to the KIO user who started it.
 
-    def __init__(self, cipher: TokenCipher, ttl_seconds: int = STATE_TTL_SECONDS) -> None:
+    `purpose` is part of the signature, so a state minted for one provider's callback is
+    rejected by every other provider's - a Slack state cannot be replayed at Vercel.
+    """
+
+    def __init__(
+        self,
+        cipher: TokenCipher,
+        ttl_seconds: int = STATE_TTL_SECONDS,
+        *,
+        purpose: str = STATE_PURPOSE,
+    ) -> None:
         self._cipher = cipher
         self._ttl = ttl_seconds
+        self._purpose = purpose
 
     def create(
         self, user_id: uuid.UUID, now: float | None = None, *, return_to: str | None = None
@@ -63,7 +74,7 @@ class OAuthStateCodec:
             },
             separators=(",", ":"),
         ).encode()
-        return f"{_b64e(payload)}.{self._cipher.sign(STATE_PURPOSE, payload)}"
+        return f"{_b64e(payload)}.{self._cipher.sign(self._purpose, payload)}"
 
     def _decode(self, state: str, now: float | None = None) -> dict[str, Any]:
         try:
@@ -71,7 +82,7 @@ class OAuthStateCodec:
             payload = _b64d(encoded)
         except (ValueError, TypeError) as exc:
             raise UnauthorizedError("malformed OAuth state") from exc
-        if not self._cipher.verify_signature(STATE_PURPOSE, payload, signature):
+        if not self._cipher.verify_signature(self._purpose, payload, signature):
             raise UnauthorizedError("OAuth state signature mismatch")
         data: dict[str, Any] = json.loads(payload)
         if int(data.get("exp", 0)) < int(now or time.time()):

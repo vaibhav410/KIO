@@ -44,10 +44,16 @@ test("only one call to action is on screen at any scroll position", async ({ pag
 
   for (const step of [1600, 3000, 3000, 3000, 3000]) {
     await page.mouse.wheel(0, step);
-    await page.waitForTimeout(600);
-    const here = await visibleCtas();
+    // The header CTA fades out over 300ms once the closing section is in view. A fixed
+    // wait raced that fade under a loaded suite and counted a half-faded button, so poll
+    // until the page settles - the requirement is one CTA once it has, not mid-transition.
     const y = await page.evaluate(() => Math.round(window.scrollY));
-    expect(here.length, `at scrollY=${y}: ${JSON.stringify(here)}`).toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => (await visibleCtas()).length, {
+        message: `more than one call to action near scrollY=${y}`,
+        timeout: 5_000,
+      })
+      .toBeLessThanOrEqual(1);
   }
 });
 

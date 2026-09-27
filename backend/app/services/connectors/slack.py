@@ -1,13 +1,15 @@
 """Slack connector: KIO's weekly report and approved review summaries, in a channel.
 
-Two ways in, because Slack offers two and they suit different people:
+Three ways in, and only the first is offered to customers (ADR-0015):
 
-* **webhook** - paste one incoming-webhook URL. Simplest thing that works; the channel is
-  fixed when the webhook is created.
-* **bot** - a bot token plus a channel name. Survives channel changes, can be revoked from
-  Slack, and needs the bot to be invited to the channel first.
+* **oauth** - the Connect button. Slack installs KIO's app into the workspace and hands back
+  a bot token; the user then picks a channel from a list. Nothing is pasted by hand.
+* **webhook** - paste one incoming-webhook URL. Kept for development and for connections made
+  before OAuth existed.
+* **bot** - a pasted bot token plus a channel. Same reason.
 
-Outbound only. This connector has no read path and cannot act on the workspace.
+The only thing it reads is the list of public channels, so the user can pick one. It never
+reads messages and cannot act on the workspace beyond posting KIO's own output.
 """
 
 from __future__ import annotations
@@ -20,10 +22,12 @@ import httpx
 
 from app.core.resilience import RetryPolicy, breakers, retry_async
 from app.services.connectors.base import (
+    ConnectorAuthError,
     ConnectorError,
     ConnectorUnavailable,
     Notification,
     NotifyingConnector,
+    Resource,
 )
 
 log = logging.getLogger(__name__)
@@ -69,6 +73,13 @@ _WEBHOOK_ERRORS = {
 }
 
 
+# Codes that mean the credential itself is gone. Only reconnecting fixes these.
+_AUTH_DEAD = frozenset(
+    {"invalid_auth", "token_revoked", "account_inactive", "not_authed", "token_expired"}
+)
+MAX_CHANNELS = 1000
+
+
 def _friendly(code: str) -> str:
     return _FRIENDLY.get(code, f"Slack refused the request ({code}).")
 
@@ -83,16 +94,29 @@ class SlackConnector(NotifyingConnector):
         self._retry = RetryPolicy(attempts=3, base_delay=0.5, max_delay=4.0)
 
     # ---------------------------------------------------------------- transport
-    async def _post_api(self, method: str, token: str, body: dict[str, Any]) -> dict[str, Any]:
-        """Call a Slack Web API method. Slack answers 200 with ok:false, so status is not enough."""
+    async def _post_api(
+        self,
+        method: str,
+        token: str,
+        body: dict[str, Any] | None = None,
+        *,
+        query: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Call a Slack Web API method. Slack answers 200 with ok:false, so status is not enough.
+
+        Read methods such as conversations.list take query parameters, not a JSON body, so
+        `query` sends a GET; everything else posts JSON.
+        """
 
         async def once() -> dict[str, Any]:
+            headers = {"Authorization": f"Bearer {token}"}
             async with httpx.AsyncClient(timeout=TIMEOUT, transport=self._transport) as client:
-                res = await client.post(
-                    f"{SLACK_API}/{method}",
-                    headers={"Authorization": f"Bearer {token}"},
-                    json=body,
-                )
+                if query is not None:
+                    res = await client.get(f"{SLACK_API}/{method}", headers=headers, params=query)
+                else:
+                    res = await client.post(
+                        f"{SLACK_API}/{method}", headers=headers, json=body or {}
+                    )
             if res.status_code == 429:
                 raise ConnectorUnavailable(_friendly("rate_limited"))
             if res.status_code >= 500:
@@ -100,6 +124,11 @@ class SlackConnector(NotifyingConnector):
             data: dict[str, Any] = res.json()
             if not data.get("ok"):
                 code = str(data.get("error", "unknown"))
+                if code in _AUTH_DEAD:
+                    raise ConnectorAuthError(
+                        "Slack rejected the access token - it was revoked or has expired. "
+                        "Reconnect Slack."
+                    )
                 # A bad token or a missing channel will not fix itself on a retry.
                 raise (ConnectorUnavailable if code == "rate_limited" else ConnectorError)(
                     _friendly(code)
@@ -153,6 +182,11 @@ class SlackConnector(NotifyingConnector):
             )
             return credentials.get("target_label") or "Slack webhook"
 
+        if mode == "oauth":
+            # Just installed: prove the token works, post nothing until a channel is picked.
+            auth = await self._post_api("auth.test", credentials.get("bot_token", ""), {})
+            return str(auth.get("team") or credentials.get("team_name") or "Slack")
+
         if mode == "bot":
             token = credentials.get("bot_token", "")
             channel = (credentials.get("channel") or "").strip()
@@ -183,14 +217,58 @@ class SlackConnector(NotifyingConnector):
                 credentials["webhook_url"], {"text": fallback, "blocks": blocks}
             )
             return
-        if mode == "bot":
+        if mode in ("bot", "oauth"):
+            channel = credentials.get("channel")
+            if not channel:
+                raise ConnectorError("Pick the Slack channel KIO should post in.")
             await self._post_api(
                 "chat.postMessage",
                 credentials["bot_token"],
-                {"channel": credentials["channel"], "text": fallback, "blocks": blocks},
+                {"channel": channel, "text": fallback, "blocks": blocks},
             )
             return
         raise ConnectorError("Unknown Slack connection type.")
+
+    async def list_channels(self, credentials: dict[str, str]) -> list[Resource]:
+        """Public channels the installed bot can post to, by id. Needs channels:read.
+
+        With chat:write.public the bot can post to any of them without an invite, so the
+        list is the whole choice - not only the channels the bot was invited to.
+        """
+        token = credentials.get("bot_token", "")
+        out: list[Resource] = []
+        cursor = ""
+        while len(out) < MAX_CHANNELS:
+            query: dict[str, Any] = {
+                "types": "public_channel",
+                "exclude_archived": "true",
+                "limit": 200,
+            }
+            if cursor:
+                query["cursor"] = cursor
+            data = await self._post_api("conversations.list", token, query=query)
+            for ch in data.get("channels") or []:
+                out.append(
+                    Resource(
+                        id=str(ch["id"]),
+                        name="#" + str(ch.get("name") or ch["id"]),
+                        detail="member" if ch.get("is_member") else None,
+                    )
+                )
+            cursor = str((data.get("response_metadata") or {}).get("next_cursor") or "")
+            if not cursor:
+                break
+        return sorted(out, key=lambda r: r.name)
+
+    async def revoke(self, credentials: dict[str, str]) -> None:
+        """Uninstall on disconnect. Best effort: a token that is already dead is the goal."""
+        token = credentials.get("bot_token", "")
+        if credentials.get("mode") != "oauth" or not token:
+            return  # a pasted token belongs to the user's own app; KIO does not revoke it
+        try:
+            await self._post_api("auth.revoke", token, query={})
+        except ConnectorError as exc:
+            log.info("slack revoke skipped: %s", type(exc).__name__)
 
 
 def _blocks(note: Notification) -> list[dict[str, Any]]:

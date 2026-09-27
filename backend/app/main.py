@@ -41,6 +41,7 @@ from app.core.logging import configure_logging
 from app.core.resilience import breakers
 from app.db import Database
 from app.services.connections_service import ConnectionService
+from app.services.connector_oauth import SlackOAuth, VercelOAuth
 from app.services.context_engine.service import ContextEngineService
 from app.services.contributions import GuidanceService
 from app.services.docs.service import DocsService
@@ -192,6 +193,9 @@ def _verify_production_config(settings: Settings) -> None:
     for name, value in (
         ("FRONTEND_URL", settings.frontend_url),
         ("GITHUB_REDIRECT_URI", settings.github_redirect_uri),
+        # Optional: empty means the connector's Connect button is simply not offered.
+        ("SLACK_REDIRECT_URI", settings.slack_redirect_uri),
+        ("VERCEL_REDIRECT_URI", settings.vercel_redirect_uri),
     ):
         if "localhost" in value or "127.0.0.1" in value:
             problems.append(f"{name} still points at {value} - set the deployed URL.")
@@ -252,6 +256,12 @@ def create_app(
     )
     app.state.repo_service = RepoService(cipher, factory)
     app.state.connection_service = ConnectionService(cipher)
+    # OAuth install flows for the connectors (ADR-0015). Unconfigured ones stay registered
+    # and report configured=False, so the UI can say so instead of offering a dead button.
+    app.state.connector_oauth = {
+        "slack": SlackOAuth(settings, cipher, app.state.connection_service),
+        "vercel": VercelOAuth(settings, cipher, app.state.connection_service),
+    }
     app.state.public_service = PublicRepoService(settings, factory)
     app.state.analysis_service = RepositoryAnalysisService(settings, cipher, factory)
     app.state.context_engine = ContextEngineService(settings, app.state.repo_service)

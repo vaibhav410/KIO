@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { RunReviewButton } from "@/components/pulls/run-review-button";
+import { DeploymentChecks } from "@/components/pulls/deployment-checks";
 import { Badge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/notice";
 import { ApiError } from "@/lib/api";
@@ -66,6 +67,12 @@ export function PrDetail({ pr }: { pr: PullDetail }) {
           )}
         </span>
       </div>
+
+      <DeploymentChecks
+        headSha={pr.head_sha}
+        reviewId={pr.latest_review_id}
+        reviewStatus={pr.latest_review_status}
+      />
 
       {/* diff bar */}
       <div className="flex h-1.5 overflow-hidden rounded bg-line">

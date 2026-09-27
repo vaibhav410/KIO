@@ -5,7 +5,7 @@ import { VercelConnectCard } from "@/components/integrations/vercel-connect-card
 import { Notice } from "@/components/ui/notice";
 import { ApiError } from "@/lib/api";
 import { serverApi } from "@/lib/api-server";
-import type { Connection, Me } from "@/lib/types";
+import type { Connection, ConnectionsResponse, Me } from "@/lib/types";
 
 export const metadata = { title: "Integrations" };
 export const dynamic = "force-dynamic";
@@ -28,24 +28,29 @@ const reasons: Record<string, string> = {
 export default async function IntegrationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ github?: string; reason?: string }>;
+  searchParams: Promise<{ github?: string; slack?: string; vercel?: string; reason?: string }>;
 }) {
   const params = await searchParams;
   let me: Me | null = null;
   let connections: Connection[] = [];
+  let oauth: Record<string, boolean> = {};
   let loadError: string | null = null;
   try {
     const [meRes, connRes] = await Promise.all([
       serverApi<Me>("/api/me"),
-      serverApi<{ connections: Connection[] }>("/api/connections"),
+      serverApi<ConnectionsResponse>("/api/connections"),
     ]);
     me = meRes;
     connections = connRes.connections;
+    oauth = connRes.oauth_available ?? {};
   } catch (err) {
     loadError = err instanceof ApiError ? err.message : "Unexpected error.";
   }
   const slack = connections.find((c) => c.provider === "slack") ?? null;
   const vercel = connections.find((c) => c.provider === "vercel") ?? null;
+  /** The OAuth callback's result for one provider: "connected", or the reason it failed. */
+  const flashFor = (value?: string) =>
+    value === "connected" ? "connected" : value === "error" ? (params.reason ?? "error") : null;
 
   return (
     <>
@@ -68,10 +73,18 @@ export default async function IntegrationsPage({
           {loadError}
         </Notice>
       ) : null}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2 xl:gap-6">
         <GitHubConnectCard connection={me?.github ?? null} />
-        <SlackConnectCard connection={slack} />
-        <VercelConnectCard connection={vercel} />
+        <SlackConnectCard
+          connection={slack}
+          oauthAvailable={Boolean(oauth.slack)}
+          flash={flashFor(params.slack)}
+        />
+        <VercelConnectCard
+          connection={vercel}
+          oauthAvailable={Boolean(oauth.vercel)}
+          flash={flashFor(params.vercel)}
+        />
         <div className="rounded-card border border-dashed border-line bg-card p-5 text-sm text-ink-muted md:col-span-2">
           <p className="font-medium text-ink">More connectors coming</p>
           <p className="mt-1 leading-6">

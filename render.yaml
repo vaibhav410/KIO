@@ -62,6 +62,25 @@ services:
       - key: FRONTEND_URL
         sync: false
 
+      # ---- Connectors: OAuth install flows (ADR-0015, docs/integrations.md) -----------------
+      # All optional. A provider left empty simply does not offer its Connect button.
+      - key: SLACK_CLIENT_ID
+        sync: false
+      - key: SLACK_CLIENT_SECRET
+        sync: false
+      # https://<this-service>.onrender.com/api/connections/slack/callback
+      - key: SLACK_REDIRECT_URI
+        sync: false
+      - key: VERCEL_CLIENT_ID
+        sync: false
+      - key: VERCEL_CLIENT_SECRET
+        sync: false
+      # https://<this-service>.onrender.com/api/connections/vercel/callback
+      - key: VERCEL_REDIRECT_URI
+        sync: false
+      - key: VERCEL_INTEGRATION_SLUG
+        sync: false
+
       # ---- LLM providers (ADR-0012) --------------------------------------------------------
       # Free tiers only. Paid providers (openai, aimlapi) are opt-in by name and deliberately
       # absent here, so a stray key can never bill this deployment.

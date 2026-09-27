@@ -1,13 +1,54 @@
 // Mirrors backend Pydantic schemas (SRS §5). Keep in sync with app/schemas/*.
 
+/** A connected tool (Slack, Vercel). Never carries a credential - see ADR-0015. */
 export interface Connection {
   provider: string;
   target_label: string | null;
+  /** "oauth" (Connect button) or "manual" (pasted webhook / token, development only). */
+  auth_method: string;
+  /** active | pending_selection | reauth_required */
+  status: string;
+  account_name: string | null;
+  selected_id: string | null;
+  selected_name: string | null;
   enabled: boolean;
   connected_at: string;
   last_used_at: string | null;
   last_status: string | null;
   last_error: string | null;
+}
+
+export interface ConnectionsResponse {
+  connections: Connection[];
+  oauth_available: Record<string, boolean>;
+}
+
+export interface ConnectorResource {
+  id: string;
+  name: string;
+  detail: string | null;
+}
+
+export interface Deployment {
+  state: string;
+  environment: string;
+  created_at: string;
+  url: string | null;
+  inspector_url: string | null;
+  commit_sha: string | null;
+  commit_ref: string | null;
+  commit_message: string | null;
+}
+
+export interface VercelStatus {
+  project_name: string | null;
+  production: Deployment | null;
+  latest: Deployment | null;
+}
+
+export interface DeploymentMatch {
+  connected: boolean;
+  deployment: Deployment | null;
 }
 
 export interface GitHubConnection {

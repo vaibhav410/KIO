@@ -38,6 +38,22 @@ class Settings(BaseSettings):
     # Optional read-only token for the PUBLIC explorer (anonymous 60/h -> 5000/h).
     github_server_token: str = ""
 
+    # Slack app - OAuth v2 install for the Slack connector (ADR-0015). Empty = not offered.
+    # SLACK_REDIRECT_URI must match a Redirect URL in the Slack app exactly, and be HTTPS.
+    slack_client_id: str = ""
+    slack_client_secret: str = ""
+    slack_redirect_uri: str = ""
+    # chat:write.public lets KIO post to any public channel without being invited first;
+    # channels:read is what lists them. Nothing here reads messages.
+    slack_oauth_scopes: str = "chat:write,chat:write.public,channels:read"
+
+    # Vercel integration - "external installation" OAuth for the Vercel connector
+    # (ADR-0015). Empty = not offered. The slug is the integration's URL slug in Vercel.
+    vercel_client_id: str = ""
+    vercel_client_secret: str = ""
+    vercel_redirect_uri: str = ""
+    vercel_integration_slug: str = ""
+
     # Open-source explorer (FR-F1..F4)
     public_cache_ttl_hours: int = Field(default=24, ge=1)
     public_max_files: int = Field(default=10_000, ge=100)

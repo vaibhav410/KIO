@@ -312,7 +312,7 @@ class FakeVercel:
             return httpx.Response(self.status, json={"error": {"message": "nope"}})
         if request.url.path == "/v9/projects":
             return httpx.Response(200, json={"projects": [{"id": PROJECT_ID, "name": "kio"}]})
-        if request.url.path == "/v6/deployments":
+        if request.url.path == "/v7/deployments":
             return httpx.Response(200, json={"deployments": self.deployments})
         return httpx.Response(404, json={})
 

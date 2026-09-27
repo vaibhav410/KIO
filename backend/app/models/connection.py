@@ -43,4 +43,18 @@ class Connection(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     last_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     last_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
+    # ADR-0015. How the credential was obtained: "oauth" (the Connect button) or "manual"
+    # (a pasted webhook / token, kept for development and for rows created before OAuth).
+    auth_method: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
+    # active | pending_selection (authorised, nothing picked yet) | reauth_required
+    # (the provider revoked or expired the credential - only reconnecting fixes it).
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
+    # Who authorised: a Slack workspace, a Vercel team or personal account. Not secret.
+    external_account_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    external_account_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # What the user picked: a Slack channel, a Vercel project. The id is what KIO uses -
+    # names change, ids do not. The name is only for display.
+    selected_resource_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    selected_resource_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
     user: Mapped[User] = relationship(back_populates="connections")

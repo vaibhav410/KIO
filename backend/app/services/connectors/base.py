@@ -36,6 +36,23 @@ class ConnectorUnavailable(ConnectorError):
     """The tool is reachable but not answering right now - retry is worth it."""
 
 
+class ConnectorAuthError(ConnectorError):
+    """The credential itself is dead - revoked, expired, or the app was uninstalled.
+
+    Neither a retry nor a wait fixes this; only the user reconnecting does. The service marks
+    the connection `reauth_required` so the UI can say exactly that instead of "failed".
+    """
+
+
+@dataclass(frozen=True)
+class Resource:
+    """Something the user picks after authorising: a Slack channel, a Vercel project."""
+
+    id: str
+    name: str
+    detail: str | None = None
+
+
 @dataclass(frozen=True)
 class Notification:
     """What KIO wants to say. Adapters decide how their tool renders it.

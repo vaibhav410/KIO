@@ -58,6 +58,13 @@ class GitHubNotConnected(KIOError):
     code = "github_not_connected"
 
 
+class ReconnectRequired(KIOError):
+    """A connected tool revoked or expired KIO's access. Only the user reconnecting fixes it."""
+
+    status_code = 409
+    code = "reconnect_required"
+
+
 class GitHubRateLimited(KIOError):
     status_code = 429
     code = "github_rate_limited"

@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 
+import type { Connection } from "@/lib/types";
+
 import { docs, pullDetail, pullInbox, reports, repos, review, schedules } from "@/app/dev-preview/fixtures";
 import { AppShell, PageHeader } from "@/components/layout/app-shell";
 import { DocsPanel } from "@/components/docs/docs-panel";
@@ -29,6 +31,36 @@ import { ReviewWorkspace } from "@/components/reviews/review-workspace";
  * built app. `npm run dev` always serves it.
  */
 export const dynamic = "force-static";
+
+const slackOAuth: Connection = {
+  provider: "slack",
+  target_label: "KIO · #kio-reports",
+  auth_method: "oauth",
+  status: "active",
+  account_name: "KIO",
+  selected_id: "C001",
+  selected_name: "#kio-reports",
+  enabled: true,
+  connected_at: "2026-09-20T09:00:00Z",
+  last_used_at: "2026-09-26T07:00:00Z",
+  last_status: "ok",
+  last_error: null,
+};
+
+const vercelOAuth: Connection = {
+  provider: "vercel",
+  target_label: "vaibhav410 · kio",
+  auth_method: "oauth",
+  status: "active",
+  account_name: "vaibhav410",
+  selected_id: "prj_kio",
+  selected_name: "kio",
+  enabled: true,
+  connected_at: "2026-09-20T09:00:00Z",
+  last_used_at: "2026-09-26T07:00:00Z",
+  last_status: "ok",
+  last_error: null,
+};
 
 export default function PreviewPage() {
   if (process.env.NODE_ENV === "production" && process.env.ENABLE_DEV_PREVIEW !== "1") notFound();
@@ -80,41 +112,14 @@ export default function PreviewPage() {
                 connected_at: "2026-09-07T10:00:00Z",
               }}
             />
-            <SlackConnectCard connection={null} />
-            <VercelConnectCard connection={null} />
-            <VercelConnectCard
-              connection={{
-                provider: "vercel",
-                target_label: "vercel · kio",
-                enabled: true,
-                connected_at: "2026-09-20T09:00:00Z",
-                last_used_at: "2026-09-26T07:00:00Z",
-                last_status: "ok",
-                last_error: null,
-              }}
-            />
+            <SlackConnectCard connection={null} oauthAvailable />
+            <VercelConnectCard connection={null} oauthAvailable />
+            <SlackConnectCard connection={{ ...slackOAuth, status: "pending_selection", selected_id: null, selected_name: null }} oauthAvailable flash="connected" />
+            <SlackConnectCard connection={slackOAuth} oauthAvailable />
+            <VercelConnectCard connection={vercelOAuth} oauthAvailable />
             <SlackConnectCard
-              connection={{
-                provider: "slack",
-                target_label: "KIO · #kio-reports",
-                enabled: true,
-                connected_at: "2026-09-20T09:00:00Z",
-                last_used_at: "2026-09-26T07:00:00Z",
-                last_status: "ok",
-                last_error: null,
-              }}
-            />
-            <SlackConnectCard
-              connection={{
-                provider: "slack",
-                target_label: "KIO · #kio-reports",
-                enabled: true,
-                connected_at: "2026-09-20T09:00:00Z",
-                last_used_at: "2026-09-26T07:00:00Z",
-                last_status: "failed",
-                last_error:
-                  "The bot is not in that channel. In Slack, run /invite @your-bot in the channel and try again.",
-              }}
+              connection={{ ...slackOAuth, status: "reauth_required", last_status: "failed", last_error: "Slack rejected the access token - it was revoked or has expired. Reconnect Slack." }}
+              oauthAvailable
             />
           </div>
         </section>

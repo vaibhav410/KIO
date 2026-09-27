@@ -183,7 +183,8 @@ Enforced in code and covered by tests, not promised in a document.
 | Technical design | `docs/KIO_Technical_Design_v1.0.pdf` |
 | Software requirements (SRS) | `docs/KIO_SRS_v1.0.pdf` |
 | AI engine specification | `docs/KIO_AI_Engine_Specification_v1.0.pdf` |
-| Architecture decisions | `docs/decisions/` — 12 ADRs |
+| Architecture decisions | `docs/decisions/` — 15 ADRs |
+| Slack & Vercel setup | [`docs/integrations.md`](docs/integrations.md) — OAuth apps, env vars, security |
 | Operational runbooks | `docs/runbooks/` |
 | Engineering conventions | `CLAUDE.md` |
 
