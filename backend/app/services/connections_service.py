@@ -120,6 +120,23 @@ class ConnectionService:
             raise ConnectorAuthError(f"{name} access was revoked or has expired. Reconnect {name}.")
         return row
 
+    def active_connection(
+        self, db: Session, user: User, provider: str
+    ) -> tuple[Connection, Connector, dict[str, str]]:
+        """The row, its connector and ready-to-use credentials for a connection that is
+        fully set up - not merely authorised. Used by anything that reads live data from the
+        provider (deployments, projects) rather than just delivering a notification.
+
+        Raises ConnectorError when not connected or nothing has been picked yet,
+        ConnectorAuthError when access was revoked - the same errors `_require` raises, so
+        callers handle both the same way the rest of this service already does.
+        """
+        row = self._require(db, user, provider)
+        if row.status == PENDING:
+            noun = "channel" if provider == "slack" else "project"
+            raise ConnectorError(f"Pick a {noun} first.")
+        return row, self.connector(provider), self._runtime(row)
+
     # ------------------------------------------------------------------ writes
     async def connect(
         self, db: Session, user: User, provider: str, credentials: dict[str, str]

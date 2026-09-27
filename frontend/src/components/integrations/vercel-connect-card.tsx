@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ExternalLink, RefreshCw, Triangle, Unplug } from "lucide-react";
+import { ExternalLink, RefreshCw, Rocket, Triangle, Unplug } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -133,6 +134,14 @@ export function VercelConnectCard({
         <Button onClick={() => connect.mutate()} loading={connect.isPending} disabled={busy} className={ACTION}>
           <RefreshCw className="size-4" aria-hidden /> {connectLabel}
         </Button>
+      ) : null}
+      {status === "connected" ? (
+        <Link
+          href="/deployments"
+          className={`inline-flex items-center gap-2 rounded-control border border-line bg-card text-sm font-medium text-ink transition-colors hover:border-ink-muted/60 hover:bg-white/5 ${ACTION}`}
+        >
+          <Rocket className="size-4" aria-hidden /> Open deployments
+        </Link>
       ) : null}
       {production?.url ? (
         <LinkButton href={production.url}>

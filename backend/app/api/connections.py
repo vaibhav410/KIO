@@ -78,6 +78,8 @@ def _deployment(d: Deployment | None) -> DeploymentOut | None:
     if d is None:
         return None
     return DeploymentOut(
+        id=d.id,
+        project=d.project,
         state=d.state,
         environment=d.environment,
         created_at=d.created_at,
@@ -86,6 +88,11 @@ def _deployment(d: Deployment | None) -> DeploymentOut | None:
         commit_sha=d.commit_sha,
         commit_ref=d.commit_ref,
         commit_message=d.commit_message,
+        error_code=d.error_code,
+        error_message=d.error_message,
+        error_step=d.error_step,
+        error_link=d.error_link,
+        framework=d.framework,
     )
 
 

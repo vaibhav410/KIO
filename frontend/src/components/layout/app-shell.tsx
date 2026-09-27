@@ -18,6 +18,7 @@ const titles: [prefix: string, title: string][] = [
   ["/reviews", "PR reviews"],
   ["/docs", "Documentation"],
   ["/reports", "Weekly reports"],
+  ["/deployments", "Deployments"],
   ["/security", "Security"],
   ["/settings/integrations", "Integrations"],
   ["/settings", "Settings"],

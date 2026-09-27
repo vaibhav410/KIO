@@ -12,6 +12,7 @@ import {
   Plug,
   Search,
   ShieldCheck,
+  Triangle,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -40,6 +41,7 @@ export const NAV_GROUPS: Group[] = [
     items: [
       { href: "/docs", label: "Documentation", icon: BookOpen },
       { href: "/reports", label: "Weekly reports", icon: FileBarChart2 },
+      { href: "/deployments", label: "Deployments", icon: Triangle },
     ],
   },
   {

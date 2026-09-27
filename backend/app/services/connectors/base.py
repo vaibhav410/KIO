@@ -86,6 +86,13 @@ class Deployment:
     commit_sha: str | None
     commit_ref: str | None
     commit_message: str | None
+    # Populated only by fetch_detail(): Vercel's own diagnosis of a build failure. None on a
+    # deployment fetched from a list, and None on a deployment that did not fail.
+    error_code: str | None = None
+    error_message: str | None = None
+    error_step: str | None = None
+    error_link: str | None = None
+    framework: str | None = None
 
     @property
     def succeeded(self) -> bool:

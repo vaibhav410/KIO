@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from app.models import Connection
+from app.models import Connection, DeploymentAnalysis
 
 
 class ConnectionOut(BaseModel):
@@ -74,6 +74,8 @@ class SelectResourceIn(BaseModel):
 class DeploymentOut(BaseModel):
     """One deployment, as the browser may see it. Links are public Vercel URLs."""
 
+    id: str = ""
+    project: str = ""
     state: str
     environment: str
     created_at: datetime
@@ -82,6 +84,11 @@ class DeploymentOut(BaseModel):
     commit_sha: str | None
     commit_ref: str | None
     commit_message: str | None
+    error_code: str | None = None
+    error_message: str | None = None
+    error_step: str | None = None
+    error_link: str | None = None
+    framework: str | None = None
 
 
 class VercelStatusOut(BaseModel):
@@ -95,3 +102,53 @@ class DeploymentMatchOut(BaseModel):
 
     connected: bool
     deployment: DeploymentOut | None
+
+
+class DeploymentsOut(BaseModel):
+    items: list[DeploymentOut]
+
+
+class SourceLocationOut(BaseModel):
+    file: str
+    line: int | None
+    column: int | None
+
+
+class DeploymentAnalysisOut(BaseModel):
+    """KIO's evidence-based diagnosis of a failed deployment. Every field it names must
+    trace back to what Vercel itself reported - never invented (see services/
+    deployment_analysis.py and the deployment_analysis_v1 prompt)."""
+
+    status: str  # done | insufficient_evidence | failed
+    category: str | None
+    summary: str | None
+    likely_cause: str | None
+    confidence: str | None
+    evidence: list[str]
+    source_location: SourceLocationOut | None
+    suggested_action: str | None
+    related_files: list[str]
+    can_verify: bool = False
+    llm_error: str | None = None
+    created_at: datetime
+
+    @classmethod
+    def from_model(cls, row: DeploymentAnalysis) -> DeploymentAnalysisOut:
+        loc = (
+            SourceLocationOut(file=row.source_file, line=row.source_line, column=row.source_column)
+            if row.source_file
+            else None
+        )
+        return cls(
+            status=row.status,
+            category=row.category,
+            summary=row.summary,
+            likely_cause=row.likely_cause,
+            confidence=row.confidence,
+            evidence=row.evidence_json or [],
+            source_location=loc,
+            suggested_action=row.suggested_action,
+            related_files=row.related_files_json or [],
+            llm_error=row.llm_error,
+            created_at=row.created_at,
+        )

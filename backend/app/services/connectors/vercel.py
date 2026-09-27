@@ -44,6 +44,9 @@ API = "https://api.vercel.com"
 TIMEOUT = 20.0
 MAX_DEPLOYMENTS = 100
 DEPLOYMENTS = "/v7/deployments"
+# Log lines kept for analysis. Vercel's own build failure is almost always in the last
+# handful of stderr lines; keeping more only spends more of the LLM's token budget.
+MAX_LOG_LINES = 60
 
 T = TypeVar("T")
 
@@ -59,8 +62,12 @@ def _to_deployment(d: dict[str, Any], project: str) -> Deployment | None:
     if created is None:
         return None
     meta = d.get("meta") or {}
+    # The list endpoint (/v7/deployments) carries errorCode/errorMessage on each item, the
+    # same fields the single-deployment endpoint returns - confirmed against this account's
+    # own failed deployments. errorStep and errorLink are only on the single-deployment
+    # response, so they stay None here and are filled in by fetch_detail().
     return Deployment(
-        id=str(d.get("uid") or ""),
+        id=str(d.get("uid") or d.get("id") or ""),
         project=str(d.get("name") or project),
         state=str(d.get("state") or d.get("readyState") or "UNKNOWN"),
         environment=str(d.get("target") or "preview"),
@@ -71,6 +78,11 @@ def _to_deployment(d: dict[str, Any], project: str) -> Deployment | None:
         commit_sha=meta.get("githubCommitSha"),
         commit_ref=meta.get("githubCommitRef"),
         commit_message=(meta.get("githubCommitMessage") or "").split("\n")[0] or None,
+        error_code=d.get("errorCode"),
+        error_message=d.get("errorMessage"),
+        error_step=d.get("errorStep"),
+        error_link=d.get("errorLink"),
+        framework=(d.get("projectSettings") or {}).get("framework"),
     )
 
 
@@ -251,6 +263,50 @@ class VercelConnector(PullingConnector):
             return None
         exact.sort(key=lambda d: (d.environment != "production", -d.created_at.timestamp()))
         return exact[0]
+
+    async def fetch_detail(self, credentials: dict[str, str], deployment_id: str) -> Deployment:
+        """One deployment by id, with the fields only the single-deployment endpoint carries:
+        errorStep (which build phase failed) and errorLink (Vercel's own docs for the error).
+
+        Raises ConnectorError if the id does not exist or is not visible to this token -
+        that is Vercel's own access control on the request, not a check KIO adds.
+        """
+        token = credentials.get("token", "")
+        d = await self._get(token, f"/v13/deployments/{deployment_id}", self._scope(credentials))
+        out = _to_deployment(d, credentials.get("project", ""))
+        if out is None:
+            raise ConnectorError("Vercel returned an incomplete deployment record.")
+        return out
+
+    async def build_logs(self, credentials: dict[str, str], deployment_id: str) -> list[str]:
+        """The tail of stderr/stdout/fatal build output, oldest first.
+
+        Never raises: a deployment failure must still be shown to the user when Vercel
+        cannot supply its logs (expired retention, a preview without build output, etc).
+        """
+        token = credentials.get("token", "")
+        try:
+            data = await self._get(
+                token,
+                f"/v3/deployments/{deployment_id}/events",
+                self._scope(credentials, {"direction": "forward", "limit": -1, "builds": 1}),
+            )
+        except ConnectorError as exc:
+            log.info("vercel build logs unavailable: %s", type(exc).__name__)
+            return []
+        if not isinstance(data, list):
+            return []
+        lines: list[str] = []
+        for event in data:
+            if not isinstance(event, dict):
+                continue
+            if event.get("type") not in ("stdout", "stderr", "fatal", "command"):
+                continue
+            payload = event.get("payload") if isinstance(event.get("payload"), dict) else event
+            text = str((payload or {}).get("text") or "").rstrip()
+            if text:
+                lines.append(text)
+        return lines[-MAX_LOG_LINES:]
 
     async def revoke(self, credentials: dict[str, str]) -> None:
         """Remove KIO's own installation on disconnect. Best effort, and never a user project."""

@@ -80,16 +80,26 @@ export function DeploymentChecks({
             </li>
           )}
         </ul>
-        {d?.url && d.state === "READY" ? (
-          <a
-            href={d.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-control border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-ink-muted/60 hover:bg-white/5"
-          >
-            <ExternalLink className="size-4" aria-hidden /> View deployment
-          </a>
-        ) : null}
+        <div className="flex shrink-0 gap-2">
+          {d && (d.state === "ERROR" || d.state === "CANCELED" || d.state === "BLOCKED") ? (
+            <Link
+              href={`/deployments/${d.id}`}
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-medium text-ink-inverse transition-colors hover:bg-primary-strong"
+            >
+              View analysis
+            </Link>
+          ) : null}
+          {d?.url && d.state === "READY" ? (
+            <a
+              href={d.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-control border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-ink-muted/60 hover:bg-white/5"
+            >
+              <ExternalLink className="size-4" aria-hidden /> View deployment
+            </a>
+          ) : null}
+        </div>
       </div>
     </section>
   );

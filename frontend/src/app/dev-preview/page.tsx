@@ -2,8 +2,10 @@ import { notFound } from "next/navigation";
 
 import type { Connection } from "@/lib/types";
 
-import { docs, pullDetail, pullInbox, reports, repos, review, schedules } from "@/app/dev-preview/fixtures";
+import { deployments, docs, pullDetail, pullInbox, reports, repos, review, schedules } from "@/app/dev-preview/fixtures";
 import { AppShell, PageHeader } from "@/components/layout/app-shell";
+import { DeploymentDetail } from "@/components/deployments/deployment-detail";
+import { DeploymentsPanel } from "@/components/deployments/deployments-panel";
 import { DocsPanel } from "@/components/docs/docs-panel";
 import { GitHubConnectCard } from "@/components/integrations/github-connect-card";
 import { SlackConnectCard } from "@/components/integrations/slack-connect-card";
@@ -167,6 +169,21 @@ export default function PreviewPage() {
         <section data-preview="reports-page">
           <PageHeader title="Weekly reports" description="On demand and on schedule." />
           <ReportsPanel repos={repos} initialReports={reports} initialSchedules={schedules} />
+        </section>
+
+        <section data-preview="deployments-page">
+          <PageHeader title="Deployments" description="Vercel deployments, with KIO's diagnosis of anything that failed." />
+          <DeploymentsPanel initial={deployments} />
+        </section>
+
+        <section data-preview="deployment-detail-failed">
+          <PageHeader title={deployments[1]!.commit_message ?? "Deployment"} />
+          <DeploymentDetail initial={deployments[1]!} />
+        </section>
+
+        <section data-preview="deployment-detail-ready">
+          <PageHeader title={deployments[0]!.commit_message ?? "Deployment"} />
+          <DeploymentDetail initial={deployments[0]!} />
         </section>
       </div>
     </AppShell>

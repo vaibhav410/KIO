@@ -22,6 +22,7 @@ from app.api import (
     auth,
     connections,
     contributions,
+    deployments,
     docs,
     fixes,
     health,
@@ -44,6 +45,7 @@ from app.services.connections_service import ConnectionService
 from app.services.connector_oauth import SlackOAuth, VercelOAuth
 from app.services.context_engine.service import ContextEngineService
 from app.services.contributions import GuidanceService
+from app.services.deployment_analysis import DeploymentAnalysisService
 from app.services.docs.service import DocsService
 from app.services.fixes.service import FixService
 from app.services.github_client import GitHubClientFactory
@@ -328,6 +330,9 @@ def create_app(
     )
     app.state.docs_service = DocsService(app.state.repo_service, writer)
     app.state.guidance_service = GuidanceService(settings, app.state.public_service, writer)
+    app.state.deployment_analysis_service = DeploymentAnalysisService(
+        app.state.connection_service, writer
+    )
     app.state.report_service = ReportService(
         app.state.repo_service,
         writer,
@@ -357,6 +362,7 @@ def create_app(
 
     app.include_router(health.router)
     app.include_router(connections.router)
+    app.include_router(deployments.router)
     app.include_router(me.router)
     app.include_router(auth.router)
     app.include_router(repos.router)

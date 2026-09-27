@@ -1,4 +1,6 @@
 import type {
+  Deployment,
+  DeploymentAnalysis,
   GeneratedDoc,
   PullDetail,
   PullInbox,
@@ -319,4 +321,95 @@ export const schedules: ScheduleList = {
       created_at: now,
     },
   ],
+};
+
+/** Long fields on purpose: an over-long commit message and a deep file path are exactly
+ * what breaks on a phone without wrapping rules. */
+export const deployments: Deployment[] = [
+  {
+    id: "dpl_ready_prod_very_long_identifier_example",
+    project: "formforge-ai",
+    state: "READY",
+    environment: "production",
+    created_at: "2026-09-27T10:00:00Z",
+    url: "https://formforge-ai.vercel.app",
+    inspector_url: "https://vercel.com/x/dpl_ready",
+    commit_sha: "1737608fab0c1d2e3f40516273849506a7b8c9d0",
+    commit_ref: "main",
+    commit_message: "feat: connectors — add OAuth install flows for Slack and Vercel with project selection",
+    error_code: null,
+    error_message: null,
+    error_step: null,
+    error_link: null,
+    framework: "nextjs",
+  },
+  {
+    id: "dpl_error_very_long_identifier_example_two",
+    project: "formforge-ai",
+    state: "ERROR",
+    environment: "production",
+    created_at: "2026-09-27T09:40:00Z",
+    url: null,
+    inspector_url: "https://vercel.com/x/dpl_error",
+    commit_sha: "7b43dea4b412e635dbfca6830d96218bb9788586",
+    commit_ref: "feature/very-long-branch-name-for-layout-testing",
+    commit_message: "Update AI service link in README",
+    error_code: "FASTAPI_ENTRYPOINT_NOT_FOUND",
+    error_message:
+      "No FastAPI entrypoint found in default locations, but found potential entrypoints:\n  ai-service/api/index.py (variable: app)\n  ai-service/app/main.py (variable: app)",
+    error_step: "buildStep",
+    error_link: "https://vercel.com/docs/frameworks/backend/fastapi#exporting-the-fastapi-application",
+    framework: "fastapi",
+  },
+  {
+    id: "dpl_building_very_long_identifier_example",
+    project: "formforge-ai",
+    state: "BUILDING",
+    environment: "preview",
+    created_at: "2026-09-27T10:05:00Z",
+    url: null,
+    inspector_url: null,
+    commit_sha: "aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44",
+    commit_ref: "fix/deployment-analysis",
+    commit_message: "wip",
+    error_code: null,
+    error_message: null,
+    error_step: null,
+    error_link: null,
+    framework: "nextjs",
+  },
+];
+
+export const deploymentAnalysis: DeploymentAnalysis = {
+  status: "done",
+  category: "Vercel Configuration",
+  summary: "The deployment failed because Vercel could not find a FastAPI entrypoint in the default locations.",
+  likely_cause:
+    "The error FASTAPI_ENTRYPOINT_NOT_FOUND indicates no entrypoint was defined, and Vercel suggests adding one to pyproject.toml.",
+  confidence: "high",
+  evidence: [
+    "Error code: FASTAPI_ENTRYPOINT_NOT_FOUND",
+    "No FastAPI entrypoint found in default locations, but found potential entrypoints:",
+    "ai-service/api/index.py (variable: app)",
+  ],
+  source_location: null,
+  suggested_action:
+    "Add an entrypoint definition to the [tool.vercel] section of pyproject.toml, pointing to the FastAPI app variable.",
+  related_files: ["pyproject.toml", "ai-service/api/index.py", "ai-service/app/main.py"],
+  llm_error: null,
+  created_at: "2026-09-27T09:41:00Z",
+};
+
+export const deploymentAnalysisInsufficient: DeploymentAnalysis = {
+  status: "insufficient_evidence",
+  category: null,
+  summary: null,
+  likely_cause: null,
+  confidence: null,
+  evidence: [],
+  source_location: null,
+  suggested_action: null,
+  related_files: [],
+  llm_error: null,
+  created_at: "2026-09-27T09:41:00Z",
 };

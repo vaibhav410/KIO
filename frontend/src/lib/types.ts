@@ -30,6 +30,8 @@ export interface ConnectorResource {
 }
 
 export interface Deployment {
+  id: string;
+  project: string;
   state: string;
   environment: string;
   created_at: string;
@@ -38,6 +40,36 @@ export interface Deployment {
   commit_sha: string | null;
   commit_ref: string | null;
   commit_message: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  error_step: string | null;
+  error_link: string | null;
+  framework: string | null;
+}
+
+export interface DeploymentsResponse {
+  items: Deployment[];
+}
+
+export interface SourceLocation {
+  file: string;
+  line: number | null;
+  column: number | null;
+}
+
+/** KIO's evidence-based diagnosis of a failed deployment. See ADR-0015. */
+export interface DeploymentAnalysis {
+  status: "done" | "insufficient_evidence" | "failed";
+  category: string | null;
+  summary: string | null;
+  likely_cause: string | null;
+  confidence: "high" | "medium" | "low" | null;
+  evidence: string[];
+  source_location: SourceLocation | null;
+  suggested_action: string | null;
+  related_files: string[];
+  llm_error: string | null;
+  created_at: string;
 }
 
 export interface VercelStatus {
