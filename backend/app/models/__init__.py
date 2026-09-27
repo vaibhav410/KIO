@@ -1,5 +1,6 @@
 from app.models.audit_log import AuditLog
 from app.models.base import Base
+from app.models.connection import Connection
 from app.models.docs import GeneratedDoc, ReportSchedule, WeeklyReport
 from app.models.fix import ProposedFix, VerificationResult
 from app.models.github_connection import GitHubConnection
@@ -12,6 +13,7 @@ from app.models.user import User
 __all__ = [
     "AuditLog",
     "Base",
+    "Connection",
     "ContributionOpportunity",
     "GeneratedDoc",
     "GitHubConnection",

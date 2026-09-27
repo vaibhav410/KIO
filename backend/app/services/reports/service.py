@@ -16,6 +16,8 @@ from app.core.errors import ConflictError, DependencyUnavailable, KIOError, NotF
 from app.models import Repository, User
 from app.models.docs import ReportSchedule, WeeklyReport
 from app.services import audit
+from app.services.connections_service import ConnectionService
+from app.services.connectors.base import Notification
 from app.services.jobs import JobService
 from app.services.repo_service import RepoService
 from app.services.reports.weekly import (
@@ -47,9 +49,43 @@ def compute_next_run(
 
 
 class ReportService:
-    def __init__(self, repos: RepoService, writer: AIWriter) -> None:
+    def __init__(
+        self,
+        repos: RepoService,
+        writer: AIWriter,
+        connections: ConnectionService | None = None,
+        frontend_url: str = "",
+    ) -> None:
         self._repos = repos
         self._writer = writer
+        # Optional so the report path keeps working - and keeps being testable - with no
+        # connected tools at all.
+        self._connections = connections
+        self._frontend_url = frontend_url.rstrip("/")
+
+    async def _deliver(
+        self, db: Session, user: User, report: WeeklyReport, scope_label: str
+    ) -> None:
+        """Push the finished report to whatever the user connected. Never fatal.
+
+        A report that exists but was not announced is a small problem; a Slack outage that
+        loses the report would be a large one.
+        """
+        if self._connections is None:
+            return
+        note = Notification(
+            title=f"KIO weekly report · {scope_label}",
+            text=report.summary or "Your weekly report is ready.",
+            url=f"{self._frontend_url}/reports" if self._frontend_url else None,
+            context=(
+                f"{report.period_start:%d %b} - {report.period_end:%d %b} · "
+                f"{report.metrics_json['kio']['findings']['total']} findings"
+            ),
+        )
+        try:
+            await self._connections.notify(db, user, "slack", note)
+        except Exception:
+            log.warning("weekly report delivery raised", exc_info=True)
 
     # ---- queries -----------------------------------------------------------------------
 
@@ -110,7 +146,16 @@ class ReportService:
             else:
                 github_error = "no repositories are connected yet"
 
-            metrics = {"kio": kio, "github": github}
+            vercel: dict[str, Any] | None = None
+            vercel_error: str | None = None
+            if self._connections is not None:
+                vercel, vercel_error = await self._connections.deployments(
+                    db, user, since=start, until=end
+                )
+
+            metrics: dict[str, Any] = {"kio": kio, "github": github}
+            if vercel is not None:
+                metrics["vercel"] = vercel
             window = {"start": start.isoformat(), "end": end.isoformat()}
 
             JobService.progress(db, job_id, 70, "writing the narrative")
@@ -130,6 +175,7 @@ class ReportService:
                 narrative=narrative,
                 llm_error=llm_error,
                 github_error=github_error,
+                vercel_error=vercel_error,
             )
             report = WeeklyReport(
                 user_id=user.id,
@@ -174,6 +220,7 @@ class ReportService:
                     schedule.last_error = None
             db.commit()
             db.refresh(report)
+            await self._deliver(db, user, report, scope_label)
             JobService.finish(
                 db,
                 job_id,

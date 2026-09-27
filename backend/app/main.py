@@ -20,6 +20,7 @@ from app.ai.provider import FallbackProvider
 from app.ai.writer import AIWriter
 from app.api import (
     auth,
+    connections,
     contributions,
     docs,
     fixes,
@@ -39,6 +40,7 @@ from app.core.errors import KIOError
 from app.core.logging import configure_logging
 from app.core.resilience import breakers
 from app.db import Database
+from app.services.connections_service import ConnectionService
 from app.services.context_engine.service import ContextEngineService
 from app.services.contributions import GuidanceService
 from app.services.docs.service import DocsService
@@ -249,6 +251,7 @@ def create_app(
         settings, cipher, factory, transport=github_transport
     )
     app.state.repo_service = RepoService(cipher, factory)
+    app.state.connection_service = ConnectionService(cipher)
     app.state.public_service = PublicRepoService(settings, factory)
     app.state.analysis_service = RepositoryAnalysisService(settings, cipher, factory)
     app.state.context_engine = ContextEngineService(settings, app.state.repo_service)
@@ -315,7 +318,12 @@ def create_app(
     )
     app.state.docs_service = DocsService(app.state.repo_service, writer)
     app.state.guidance_service = GuidanceService(settings, app.state.public_service, writer)
-    app.state.report_service = ReportService(app.state.repo_service, writer)
+    app.state.report_service = ReportService(
+        app.state.repo_service,
+        writer,
+        connections=app.state.connection_service,
+        frontend_url=settings.frontend_url,
+    )
     app.state.fix_service = FixService(
         settings,
         app.state.repo_service,
@@ -338,6 +346,7 @@ def create_app(
     )
 
     app.include_router(health.router)
+    app.include_router(connections.router)
     app.include_router(me.router)
     app.include_router(auth.router)
     app.include_router(repos.router)

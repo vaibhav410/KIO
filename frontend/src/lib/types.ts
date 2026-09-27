@@ -1,5 +1,15 @@
 // Mirrors backend Pydantic schemas (SRS §5). Keep in sync with app/schemas/*.
 
+export interface Connection {
+  provider: string;
+  target_label: string | null;
+  enabled: boolean;
+  connected_at: string;
+  last_used_at: string | null;
+  last_status: string | null;
+  last_error: string | null;
+}
+
 export interface GitHubConnection {
   login: string;
   avatar_url: string | null;

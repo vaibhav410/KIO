@@ -256,6 +256,7 @@ def render_markdown(
     narrative: Any | None,
     llm_error: str | None,
     github_error: str | None,
+    vercel_error: str | None = None,
 ) -> str:
     k = metrics["kio"]
     g = metrics.get("github") or {}
@@ -327,6 +328,42 @@ def render_markdown(
         if merged:
             lines += ["### Merged this week", ""]
             lines += [f"- `{repo}` #{p['number']} {p['title']}" for repo, p in merged[:15]]
+            lines.append("")
+
+    v = metrics.get("vercel")
+    if v or vercel_error:
+        lines += ["## Deployments", ""]
+    if vercel_error:
+        lines += [
+            f"> Vercel data was unavailable for this run ({vercel_error}). "
+            "Everything above is unaffected.",
+            "",
+        ]
+    if v:
+        avg = f"{v['avg_build_seconds']}s" if v["avg_build_seconds"] is not None else "n/a"
+        lines += [
+            "| Metric | Value |",
+            "|---|---|",
+            f"| Project | `{v['project']}` |",
+            f"| Deployments | {v['total']} |",
+            f"| - production / preview | {v['production']} / {v['preview']} |",
+            f"| - succeeded / failed | {v['succeeded']} / {v['failed']} |",
+            f"| Average build time | {avg} |",
+            "",
+        ]
+        last = v.get("last_production")
+        if last:
+            lines += [
+                f"**Last production deploy:** {last['state']} - "
+                f"{last.get('message') or 'no commit message'}",
+                "",
+            ]
+        if v["failures"]:
+            lines += ["### Failed deployments", ""]
+            lines += [
+                f"- `{f['ref'] or '?'}` ({f['environment']}) {f['message'] or ''}".rstrip()
+                for f in v["failures"]
+            ]
             lines.append("")
 
     if narrative:

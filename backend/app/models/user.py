@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, utcnow
 
 if TYPE_CHECKING:
+    from app.models.connection import Connection
     from app.models.github_connection import GitHubConnection
     from app.models.repository import Repository
 
@@ -27,5 +28,8 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
     repositories: Mapped[list[Repository]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    connections: Mapped[list[Connection]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )

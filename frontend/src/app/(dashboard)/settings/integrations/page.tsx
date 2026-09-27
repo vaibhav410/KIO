@@ -1,9 +1,11 @@
 import { PageHeader } from "@/components/layout/app-shell";
 import { GitHubConnectCard } from "@/components/integrations/github-connect-card";
+import { SlackConnectCard } from "@/components/integrations/slack-connect-card";
+import { VercelConnectCard } from "@/components/integrations/vercel-connect-card";
 import { Notice } from "@/components/ui/notice";
 import { ApiError } from "@/lib/api";
 import { serverApi } from "@/lib/api-server";
-import type { Me } from "@/lib/types";
+import type { Connection, Me } from "@/lib/types";
 
 export const metadata = { title: "Integrations" };
 export const dynamic = "force-dynamic";
@@ -30,12 +32,20 @@ export default async function IntegrationsPage({
 }) {
   const params = await searchParams;
   let me: Me | null = null;
+  let connections: Connection[] = [];
   let loadError: string | null = null;
   try {
-    me = await serverApi<Me>("/api/me");
+    const [meRes, connRes] = await Promise.all([
+      serverApi<Me>("/api/me"),
+      serverApi<{ connections: Connection[] }>("/api/connections"),
+    ]);
+    me = meRes;
+    connections = connRes.connections;
   } catch (err) {
     loadError = err instanceof ApiError ? err.message : "Unexpected error.";
   }
+  const slack = connections.find((c) => c.provider === "slack") ?? null;
+  const vercel = connections.find((c) => c.provider === "vercel") ?? null;
 
   return (
     <>
@@ -60,12 +70,13 @@ export default async function IntegrationsPage({
       ) : null}
       <div className="grid gap-4 md:grid-cols-2">
         <GitHubConnectCard connection={me?.github ?? null} />
-        <div className="rounded-card border border-dashed border-line bg-card p-5 text-sm text-ink-muted">
+        <SlackConnectCard connection={slack} />
+        <VercelConnectCard connection={vercel} />
+        <div className="rounded-card border border-dashed border-line bg-card p-5 text-sm text-ink-muted md:col-span-2">
           <p className="font-medium text-ink">More connectors coming</p>
           <p className="mt-1 leading-6">
-            Slack, Vercel, Jira, Linear, Notion and Sentry - each behind the same
-            explicit-approval gate as GitHub, and none of them able to write to a repository
-            on its own.
+            Jira, Linear, Notion and Sentry - each behind the same explicit-approval gate as
+            GitHub, and none of them able to write to a repository on its own.
           </p>
         </div>
       </div>

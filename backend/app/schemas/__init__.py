@@ -1,4 +1,5 @@
 from app.schemas.auth import AuthorizeUrlResponse, GitHubConnectionOut, MeResponse, UserOut
+from app.schemas.connections import ConnectionOut, ConnectionsOut
 from app.schemas.health import HealthResponse
 from app.schemas.public import (
     AnalyzePublicRequest,
@@ -20,6 +21,8 @@ __all__ = [
     "AvailableRepoOut",
     "AvailableReposPage",
     "ConnectRepoRequest",
+    "ConnectionOut",
+    "ConnectionsOut",
     "ContributionsOut",
     "GitHubConnectionOut",
     "HealthResponse",

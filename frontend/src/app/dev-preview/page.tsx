@@ -4,6 +4,8 @@ import { docs, pullDetail, pullInbox, reports, repos, review, schedules } from "
 import { AppShell, PageHeader } from "@/components/layout/app-shell";
 import { DocsPanel } from "@/components/docs/docs-panel";
 import { GitHubConnectCard } from "@/components/integrations/github-connect-card";
+import { SlackConnectCard } from "@/components/integrations/slack-connect-card";
+import { VercelConnectCard } from "@/components/integrations/vercel-connect-card";
 import { PrDetail } from "@/components/pulls/pr-detail";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
@@ -76,6 +78,42 @@ export default function PreviewPage() {
                 avatar_url: null,
                 scopes: ["repo", "read:user", "read:org"],
                 connected_at: "2026-09-07T10:00:00Z",
+              }}
+            />
+            <SlackConnectCard connection={null} />
+            <VercelConnectCard connection={null} />
+            <VercelConnectCard
+              connection={{
+                provider: "vercel",
+                target_label: "vercel · kio",
+                enabled: true,
+                connected_at: "2026-09-20T09:00:00Z",
+                last_used_at: "2026-09-26T07:00:00Z",
+                last_status: "ok",
+                last_error: null,
+              }}
+            />
+            <SlackConnectCard
+              connection={{
+                provider: "slack",
+                target_label: "KIO · #kio-reports",
+                enabled: true,
+                connected_at: "2026-09-20T09:00:00Z",
+                last_used_at: "2026-09-26T07:00:00Z",
+                last_status: "ok",
+                last_error: null,
+              }}
+            />
+            <SlackConnectCard
+              connection={{
+                provider: "slack",
+                target_label: "KIO · #kio-reports",
+                enabled: true,
+                connected_at: "2026-09-20T09:00:00Z",
+                last_used_at: "2026-09-26T07:00:00Z",
+                last_status: "failed",
+                last_error:
+                  "The bot is not in that channel. In Slack, run /invite @your-bot in the channel and try again.",
               }}
             />
           </div>
