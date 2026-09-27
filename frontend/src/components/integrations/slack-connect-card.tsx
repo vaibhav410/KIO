@@ -29,7 +29,7 @@ const FLASH: Record<string, { tone: "success" | "danger" | "warning"; text: stri
 };
 
 const INPUT =
-  "h-10 w-full rounded-control border border-line bg-surface px-3 font-mono text-[13px] outline-none placeholder:text-ink-muted focus:border-accent";
+  "h-9 w-full rounded-control border border-line bg-surface px-2.5 font-mono text-[12.5px] outline-none placeholder:text-ink-muted focus:border-accent";
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
@@ -258,7 +258,7 @@ function DeveloperFallback({ onConnected }: { onConnected: () => void }) {
   });
 
   return (
-    <details className="group rounded-control border border-line px-4 py-3">
+    <details className="group rounded-control border border-line px-3 py-2.5">
       <summary className="cursor-pointer text-[13px] text-ink-muted hover:text-ink">
         For developers: use a webhook or bot token instead
       </summary>

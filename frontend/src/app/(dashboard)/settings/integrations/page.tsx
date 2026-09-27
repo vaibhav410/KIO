@@ -73,7 +73,7 @@ export default async function IntegrationsPage({
           {loadError}
         </Notice>
       ) : null}
-      <div className="grid gap-5 md:grid-cols-2 xl:gap-6">
+      <div className="grid gap-4 md:grid-cols-2 xl:gap-5">
         <GitHubConnectCard connection={me?.github ?? null} />
         <SlackConnectCard
           connection={slack}

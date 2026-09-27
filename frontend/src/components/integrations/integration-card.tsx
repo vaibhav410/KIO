@@ -4,10 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 /**
- * The shell every connector card shares, so Slack and Vercel read as one family.
+ * The shell every connector card shares, so GitHub, Slack and Vercel read as one family.
  *
- * Roomier than the dashboard's dense cards on purpose: a connector is set up once and
- * then glanced at, so it trades density for a clear status and one obvious action.
+ * Matches the density of the rest of the dashboard's cards (see ui/card.tsx) rather than
+ * standing out as oversized: a connector is set up once and then glanced at, so the card
+ * should read at a glance, not dominate the page with empty space around a short status.
  * `h-full` + a pinned footer keep side-by-side cards the same height.
  */
 export function IntegrationCard({
@@ -29,32 +30,32 @@ export function IntegrationCard({
   return (
     <section
       aria-labelledby={`${title.toLowerCase()}-title`}
-      className="flex h-full flex-col rounded-card border border-line bg-card p-6 transition-colors hover:border-ink-muted/30 sm:p-7"
+      className="flex h-full flex-col rounded-card border border-line bg-card p-4 transition-colors hover:border-ink-muted/30 sm:p-5"
     >
-      <header className="flex items-start gap-4">
+      <header className="flex items-start gap-3">
         <span
           aria-hidden
-          className="grid size-10 shrink-0 place-items-center rounded-control border border-line bg-surface text-ink"
+          className="grid size-8 shrink-0 place-items-center rounded-control border border-line bg-surface text-ink"
         >
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <h2 id={`${title.toLowerCase()}-title`} className="text-[16px] font-semibold leading-6 text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <h2 id={`${title.toLowerCase()}-title`} className="text-[14px] font-semibold leading-5 text-ink">
               {title}
             </h2>
             <Badge tone={badge.tone}>{badge.label}</Badge>
           </div>
-          <p className="mt-1 text-[13.5px] leading-5 text-ink-muted">{description}</p>
+          <p className="mt-0.5 text-[12.5px] leading-4 text-ink-muted">{description}</p>
         </div>
       </header>
 
-      <div className="my-5 border-t border-line" />
+      <div className="my-3.5 border-t border-line" />
 
-      <div className="flex-1 space-y-5">{children}</div>
+      <div className="space-y-3">{children}</div>
 
       {footer ? (
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
+        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           {footer}
         </div>
       ) : null}
@@ -86,17 +87,17 @@ export function statusOf(c: { status: string } | null): ConnectorStatus {
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-ink-muted">{label}</p>
-      <div className="mt-1.5 text-[15px] text-ink">{children}</div>
+      <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-muted">{label}</p>
+      <div className="mt-1 text-[13px] text-ink">{children}</div>
     </div>
   );
 }
 
 /** Comfortable, full-width-on-mobile sizing for the card's actions. */
-export const ACTION = "h-10 w-full justify-center px-5 sm:w-auto";
+export const ACTION = "h-9 w-full justify-center px-4 text-[13px] sm:w-auto";
 
 export const SELECT =
-  "h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink transition-colors hover:border-ink-muted/60 disabled:opacity-60";
+  "h-9 w-full rounded-control border border-line bg-surface px-2.5 text-[13px] text-ink transition-colors hover:border-ink-muted/60 disabled:opacity-60";
 
 export function LinkButton({
   href,
