@@ -59,7 +59,7 @@ export function IntegrationsSection() {
               <div className="text-center">
                 <h3 className="font-semibold mb-1">{c.name}</h3>
                 <p className="text-xs text-muted-foreground">{c.category}</p>
-                <p className={`mt-2 font-mono text-[10px] uppercase tracking-widest ${c.live ? "text-primary" : "text-muted-foreground/60"}`}>
+                <p className={`mt-2 font-mono text-[10px] uppercase tracking-widest ${c.live ? "text-primary" : "text-muted-foreground"}`}>
                   {c.live ? "live" : "planned"}
                 </p>
               </div>

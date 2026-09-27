@@ -16,7 +16,7 @@ const RETRY_MS = [3_000, 5_000, 8_000, 13_000, 20_000]; // backoff, then steady 
  * never as a dead end. The probe keeps retrying with backoff until the backend answers, so a
  * backend restart clears the banner by itself - no page reload needed.
  */
-export function WarmupBanner() {
+export function WarmupBanner({ className = "border-b" }: { className?: string }) {
   const [state, setState] = useState<State>("idle");
   const [attempt, setAttempt] = useState(0);
 
@@ -85,7 +85,7 @@ export function WarmupBanner() {
   const { text, cls } = copy[state];
 
   return (
-    <div role="status" className={`border-b px-4 py-2 text-center text-[13px] font-medium ${cls}`}>
+    <div role="status" className={`${className} px-4 py-2 text-center text-[13px] font-medium ${cls}`}>
       {text}
     </div>
   );

@@ -118,7 +118,7 @@ export function DevelopersSection() {
                   <code>
                     {active.code.split("\n").map((line, i) => (
                       <div key={i} className="leading-relaxed">
-                        <span className="text-muted-foreground/40 select-none w-8 inline-block">{i + 1}</span>
+                        <span aria-hidden="true" className="text-muted-foreground/40 select-none w-8 inline-block">{i + 1}</span>
                         <span>{highlightLine(line)}</span>
                       </div>
                     ))}
@@ -131,7 +131,7 @@ export function DevelopersSection() {
                   <span className="text-green-500">$</span>
                   <span>curl -s $KIO/healthz</span>
                 </div>
-                <div className="text-xs font-mono text-muted-foreground/60">
+                <div className="text-xs font-mono text-muted-foreground">
                   {'{"status":"ok","checks":{"database":"ok","redis":"ok","clerk":"configured"}}'}
                 </div>
               </div>

@@ -64,7 +64,7 @@ export function CtaSection() {
                   />
                 </Link>
               </Button>
-              <p className="text-sm text-muted-foreground/70 mt-6 font-mono">
+              <p className="text-sm text-muted-foreground mt-6 font-mono">
                 No credit card. No trial. $0.
               </p>
             </div>

@@ -30,6 +30,10 @@ export function Explorer({ initialRepo }: { initialRepo?: string }) {
   const analyze = useMutation({
     mutationFn: (vars: { repo_url: string; force?: boolean }) =>
       apiRequest<PublicAnalysis>("/api/public/analyze", { method: "POST", body: vars }),
+    // A sleeping free-tier backend can take up to a minute to wake, longer than one request's
+    // 30s timeout. Retry only when the backend was unreachable - never on a real API error.
+    retry: (failures, err) => err instanceof ApiError && err.code === "network_error" && failures < 2,
+    retryDelay: 3_000,
     onSuccess: (data, vars) => {
       setAnalysis(data);
       setSelected(null);

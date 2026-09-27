@@ -4,32 +4,40 @@ import { useEffect, useRef, useState } from "react";
 
 import { AsciiWave } from "@/components/landing/ascii-wave";
 
+/**
+ * Renders the real value first - server HTML, crawlers and no-JS visitors all
+ * see "<60s", never "<0s". The count-up only replays once the card scrolls into view.
+ */
 function AnimatedCounter({ end, suffix = "", prefix = "" }: { end: number; suffix?: string; prefix?: string }) {
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(end);
   const ref = useRef<HTMLDivElement>(null);
-  const [hasAnimated, setHasAnimated] = useState(false);
 
   useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting && !hasAnimated) {
-          setHasAnimated(true);
-          const duration = 2000;
-          const startTime = performance.now();
-          const animate = (now: number) => {
-            const progress = Math.min((now - startTime) / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            setCount(Math.floor(eased * end));
-            if (progress < 1) requestAnimationFrame(animate);
-          };
-          requestAnimationFrame(animate);
-        }
+        if (!entry?.isIntersecting) return;
+        observer.disconnect();
+        const duration = 2000;
+        const startTime = performance.now();
+        const animate = (now: number) => {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          setCount(Math.floor(eased * end));
+          if (progress < 1) frame = requestAnimationFrame(animate);
+        };
+        frame = requestAnimationFrame(animate);
       },
       { threshold: 0.5 },
     );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [end, hasAnimated]);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [end]);
 
   return (
     <div ref={ref} className="font-mono text-4xl lg:text-6xl font-semibold tracking-tight">
@@ -76,7 +84,7 @@ export function MetricsSection() {
           <div className="flex items-center gap-3 font-mono text-sm text-muted-foreground">
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             <span>free-tier by design</span>
-            <span className="text-border">|</span>
+            <span className="text-border" aria-hidden="true">|</span>
             <span suppressHydrationWarning>{time ?? "--:--:--"}</span>
           </div>
         </div>
@@ -115,9 +123,9 @@ export function MetricsSection() {
 function ActivityLine({ time, event, detail, status, latency }: { time: string; event: string; detail: string; status: string; latency: string }) {
   return (
     <div className="flex items-center gap-4 animate-in slide-in-from-bottom-2 duration-500">
-      <span className="text-muted-foreground/50 w-8">{time}</span>
+      <span className="text-muted-foreground w-8">{time}</span>
       <span className="text-foreground">{event}</span>
-      <span className="text-muted-foreground/50">{detail}</span>
+      <span className="text-muted-foreground">{detail}</span>
       <span className={status.startsWith("2") ? "text-green-500" : "text-yellow-500"}>{status}</span>
       <span className="text-primary">{latency}</span>
     </div>

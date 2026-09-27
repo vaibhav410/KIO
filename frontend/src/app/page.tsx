@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { CtaSection } from "@/components/landing/cta-section";
 import { DevelopersSection } from "@/components/landing/developers-section";
 import { FeaturesSection } from "@/components/landing/features-section";
@@ -8,6 +10,8 @@ import { IntegrationsSection } from "@/components/landing/integrations-section";
 import { MetricsSection } from "@/components/landing/metrics-section";
 import { Navigation } from "@/components/landing/navigation";
 import { SecuritySection } from "@/components/landing/security-section";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (

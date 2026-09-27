@@ -10,16 +10,17 @@ import { AUTHOR, GITHUB_URL } from "@/lib/brand";
  */
 const footerLinks: Record<string, { name: string; href: string }[]> = {
   Product: [
-    { name: "Platform", href: "#features" },
-    { name: "How it works", href: "#how-it-works" },
-    { name: "Budgets", href: "#metrics" },
-    { name: "Security", href: "#security" },
-    { name: "Connectors", href: "#connectors" },
+    { name: "Platform", href: "/#features" },
+    { name: "How it works", href: "/#how-it-works" },
+    { name: "Budgets", href: "/#metrics" },
+    { name: "Security", href: "/#security" },
+    { name: "Connectors", href: "/#connectors" },
   ],
+  // The backend's interactive /docs is switched off in production, so it is not linked here.
   Developers: [
-    { name: "API", href: "#developers" },
-    { name: "OpenAPI /docs", href: `${process.env.NEXT_PUBLIC_API_URL ?? ""}/docs` },
+    { name: "API", href: "/#developers" },
     { name: "Open-source explorer", href: "/explore" },
+    { name: "Privacy", href: "/privacy" },
   ],
 };
 
@@ -67,7 +68,7 @@ export function FooterSection() {
 
         <div className="py-6 border-t border-border flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
-            2026 KIO. Made by{" "}
+            © 2026 KIO. Made by{" "}
             <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="hover:text-foreground">
               {AUTHOR}
             </a>

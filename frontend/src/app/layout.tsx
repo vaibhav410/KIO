@@ -5,16 +5,33 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
+import { SITE_URL } from "@/lib/brand";
 
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
 
+const DESCRIPTION =
+  "KIO reviews every pull request with the code around it, verifies fixes in a sandbox, and never changes your repository without your approval.";
+
+// Canonical URLs are set per page, not here: a root-level canonical would be inherited by every
+// page and tell search engines that /explore is a duplicate of the homepage.
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "KIO - Context-aware code review", template: "%s · KIO" },
-  description:
-    "KIO reviews every pull request with the code around it, verifies fixes in a sandbox, and never changes your repository without your approval.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "KIO",
+    title: "KIO - Context-aware code review",
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KIO - Context-aware code review",
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

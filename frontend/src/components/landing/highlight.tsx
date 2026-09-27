@@ -59,11 +59,11 @@ export function tokenize(line: string, keywords: Set<string> = DEFAULT_KEYWORDS)
 }
 
 const classes: Record<Token["kind"], string | undefined> = {
-  comment: "text-muted-foreground/50",
+  comment: "text-muted-foreground",
   string: "text-green-400",
   keyword: "text-primary",
   member: "text-foreground",
-  punct: "text-muted-foreground/70",
+  punct: "text-muted-foreground",
   text: undefined,
 };
 

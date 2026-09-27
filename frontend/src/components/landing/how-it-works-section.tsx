@@ -88,7 +88,7 @@ export function HowItWorksSection() {
                   </span>
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold mb-1">{step.title}</h3>
-                    <p className={`text-sm leading-relaxed transition-colors ${activeStep === index ? "text-muted-foreground" : "text-muted-foreground/60"}`}>
+                    <p className={`text-sm leading-relaxed transition-colors ${activeStep === index ? "text-foreground/80" : "text-muted-foreground"}`}>
                       {step.description}
                     </p>
                   </div>
@@ -120,7 +120,7 @@ export function HowItWorksSection() {
                 <pre className="text-muted-foreground">
                   {active.code.split("\n").map((line, i) => (
                     <div key={`${activeStep}-${i}`} className="leading-relaxed animate-in fade-in slide-in-from-left-2" style={{ animationDelay: `${i * 50}ms` }}>
-                      <span className="text-muted-foreground/40 select-none w-6 inline-block">{i + 1}</span>
+                      <span aria-hidden="true" className="text-muted-foreground/40 select-none w-6 inline-block">{i + 1}</span>
                       <span>{highlightLine(line)}</span>
                     </div>
                   ))}

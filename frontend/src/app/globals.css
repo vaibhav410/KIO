@@ -186,3 +186,32 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* Hero entrance. Pure CSS so it starts on first paint rather than after hydration. */
+@keyframes hero-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-reveal {
+  animation: hero-reveal 700ms ease-out both;
+}
+/* The headline only rises - it is never invisible. Chrome judges an element for Largest
+   Contentful Paint on its first paint, so a headline that starts at opacity 0 never counts. */
+@keyframes hero-rise {
+  from {
+    transform: translateY(1rem);
+  }
+  to {
+    transform: none;
+  }
+}
+.hero-rise {
+  animation: hero-rise 700ms ease-out both;
+}
+

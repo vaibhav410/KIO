@@ -53,7 +53,7 @@ export function AuthSplit({
         </div>
         <div className="mt-6 w-full max-w-sm">{children}</div>
         <div className="mt-8 max-w-sm text-center text-[13px] text-ink-muted">{footer}</div>
-        <p className="mt-10 max-w-sm text-center text-[11px] leading-5 text-ink-muted/80">
+        <p className="mt-10 max-w-sm text-center text-[11px] leading-5 text-ink-muted">
           Signing in creates your KIO account. GitHub is connected separately from Integrations and only
           with the repository scopes you choose.
         </p>

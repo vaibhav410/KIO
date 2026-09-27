@@ -3,22 +3,28 @@
 import { SignedIn, SignedOut } from "@clerk/nextjs";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { KioMark } from "@/components/layout/kio-mark";
 import { Button } from "@/components/ui/shadcn-button";
 
 const navLinks = [
-  { name: "Platform", href: "#features" },
-  { name: "How it works", href: "#how-it-works" },
-  { name: "Budgets", href: "#metrics" },
-  { name: "Developers", href: "#developers" },
+  // "/#..." rather than "#...": the nav is also rendered on /explore, where a bare fragment
+  // pointed at sections that only exist on the homepage.
+  { name: "Platform", href: "/#features" },
+  { name: "How it works", href: "/#how-it-works" },
+  { name: "Budgets", href: "/#metrics" },
+  { name: "Developers", href: "/#developers" },
+  { name: "Explore", href: "/explore" },
 ];
 
 export function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [closingCtaInView, setClosingCtaInView] = useState(false);
+  // Only the homepage has a hero with its own "Start free"; elsewhere the header is the CTA.
+  const hasHeroCta = usePathname() === "/";
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
@@ -43,7 +49,7 @@ export function Navigation() {
     return () => observer.disconnect();
   }, []);
 
-  const showHeaderCta = isScrolled && !closingCtaInView;
+  const showHeaderCta = (isScrolled || !hasHeroCta) && !closingCtaInView;
 
   return (
     <header
