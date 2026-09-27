@@ -427,6 +427,68 @@ async def test_a_genuine_source_location_survives_verification(
 
 
 @pytest.mark.asyncio
+async def test_a_python_entrypoint_detection_failure_produces_a_done_analysis(
+    database, client: TestClient, vercel_api, connector
+) -> None:
+    """Regression for a real-world failure a user hit: Vercel's Python builder reports no
+    entrypoint was found, with the candidates it did see, as plain build-log text rather
+    than a structured errorCode/errorMessage. KIO must still build usable evidence from the
+    log tail alone and analyze it - this must never come back as 'insufficient evidence'
+    when Vercel plainly showed a diagnosable error."""
+    log_text = (
+        "Error: No FastAPI entrypoint found in default locations, but found potential "
+        "entrypoints:\nai-service/api/index.py\nai-service/app/main.py\n"
+        "ai-service/tests/test_endpoints.py"
+    )
+    vercel_api.deployments = [
+        _dep("dpl_entry", "ERROR", error_code_=None, error_message=None, framework="other")
+    ]
+    vercel_api.events["dpl_entry"] = [_event("stderr", log_text)]
+    _use_fake_vercel(client, connector)
+    _connect(client)
+
+    llm = FakeProvider(
+        responses=[
+            {
+                "category": "Vercel Configuration",
+                "summary": "Vercel's Python builder could not find a FastAPI entrypoint in "
+                "the expected default locations.",
+                "likely_cause": "No app object was found at api/index.py, app/main.py or "
+                "similar default paths; the log lists other files as candidates instead.",
+                "confidence": "medium",
+                "evidence": [
+                    "No FastAPI entrypoint found in default locations, but found "
+                    "potential entrypoints: ai-service/api/index.py, "
+                    "ai-service/app/main.py, ai-service/tests/test_endpoints.py"
+                ],
+                "source_location": {
+                    "file": "ai-service/api/index.py",
+                    "line": None,
+                    "column": None,
+                },
+                "suggested_action": "Point Vercel's entrypoint at ai-service/api/index.py "
+                "(or move/rename it into one of the builder's default locations).",
+                "related_files": ["ai-service/app/main.py"],
+            }
+        ]
+    )
+    svc = DeploymentAnalysisService(client.app.state.connection_service, AIWriter(llm))
+    with database.session_scope() as db:
+        from app.models import User
+
+        user = db.query(User).filter(User.clerk_user_id == "user_alice").one()
+        row = await svc.analyze(db, user, "dpl_entry")
+
+    assert row.status == "done"  # not insufficient_evidence: the log tail was usable evidence
+    assert row.category == "Vercel Configuration"
+    assert row.source_file == "ai-service/api/index.py"  # verbatim in the evidence sent - kept
+    assert len(llm.calls) == 1
+    sent_evidence = llm.calls[0][-1]["content"]
+    assert "No FastAPI entrypoint found" in sent_evidence
+    assert "ai-service/app/main.py" in sent_evidence
+
+
+@pytest.mark.asyncio
 async def test_an_llm_failure_is_stored_but_never_raised(
     database, client: TestClient, vercel_api, connector
 ) -> None:
