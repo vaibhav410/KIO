@@ -161,6 +161,24 @@ class Settings(BaseSettings):
         extra = [o.strip().rstrip("/") for o in self.cors_extra_origins.split(",") if o.strip()]
         return list(dict.fromkeys([self.frontend_url.rstrip("/"), *extra]))
 
+    @field_validator(
+        "slack_client_id",
+        "slack_client_secret",
+        "slack_redirect_uri",
+        "slack_oauth_scopes",
+        "vercel_client_id",
+        "vercel_client_secret",
+        "vercel_redirect_uri",
+        "vercel_integration_slug",
+        mode="before",
+    )
+    @classmethod
+    def _strip_pasted_whitespace(cls, value: object) -> object:
+        """Dashboards keep the newline a paste often carries. For a redirect URI that is fatal:
+        the provider compares it byte for byte, so `.../callback\n` never matches - found in
+        production, where Slack rejected an otherwise correct SLACK_REDIRECT_URI."""
+        return value.strip() if isinstance(value, str) else value
+
     @field_validator("clerk_issuer", "frontend_url", "github_api_base_url", "github_oauth_base_url")
     @classmethod
     def _strip_trailing_slash(cls, value: str) -> str:

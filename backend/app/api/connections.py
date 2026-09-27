@@ -151,8 +151,9 @@ async def _finish(
     try:
         await flow.complete(db, state=state, code=code, params=params)
     except KIOError as exc:
-        # Only the code travels - never the provider's message, which could echo input.
-        log.warning("%s oauth callback failed: %s", provider, exc.code)
+        # The browser gets only the code. The log also gets KIO's own message, which says
+        # which step failed - these are strings KIO wrote, never a token or provider body.
+        log.warning("%s oauth callback failed: %s - %s", provider, exc.code, exc.message)
         return RedirectResponse(f"{target}?{urlencode({provider: 'error', 'reason': exc.code})}")
     return RedirectResponse(f"{target}?{provider}=connected")
 

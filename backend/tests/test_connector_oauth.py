@@ -94,6 +94,8 @@ class FakeVercel:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, dict[str, str]]] = []
         self.status = 200
+        # Paths the integration's scopes do not cover, answered with 403 like Vercel does.
+        self.forbidden: set[str] = set()
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -117,6 +119,8 @@ class FakeVercel:
             )
         if self.status != 200:
             return httpx.Response(self.status, json={"error": {"code": "forbidden"}})
+        if path in self.forbidden:
+            return httpx.Response(403, json={"error": {"code": "forbidden"}})
         if path == "/v2/teams/team_1":
             return httpx.Response(200, json={"id": "team_1", "name": "Vaibhav's team"})
         if path == "/v9/projects":
@@ -592,3 +596,48 @@ def test_production_refuses_a_connector_redirect_on_localhost(settings: Settings
         _verify_production_config(prod)
     # unset is fine: the Connect button is simply not offered
     _verify_production_config(prod.model_copy(update={"slack_redirect_uri": ""}))
+
+
+# --------------------------------------------------------------------------- found in prod
+def test_a_pasted_newline_is_stripped_from_the_redirect_uri(settings: Settings) -> None:
+    """Production: SLACK_REDIRECT_URI carried a trailing newline from a paste, so Slack
+    compared `.../callback\n` against the registered URL and refused every install."""
+    s = Settings(
+        _env_file=None,
+        app_env="test",
+        slack_redirect_uri="https://api.kio.test/api/connections/slack/callback\n",
+        slack_client_id="  id-with-spaces \n",
+        vercel_integration_slug="kio-review\n",
+    )
+    assert s.slack_redirect_uri == "https://api.kio.test/api/connections/slack/callback"
+    assert s.slack_client_id == "id-with-spaces"
+    assert s.vercel_integration_slug == "kio-review"
+
+
+def test_vercel_connects_without_the_optional_teams_scope(
+    app_client: TestClient, database: Database, vercel: FakeVercel
+) -> None:
+    """The account name is cosmetic. An integration without Teams: Read still connects."""
+    vercel.forbidden = {"/v2/teams/team_1", "/v2/user"}
+    _connect_vercel(app_client)
+    row = _row(database, "vercel")
+    assert row.status == "pending_selection"
+    assert row.external_account_name == "Vercel team"
+
+
+def test_vercel_without_projects_read_fails_with_the_reason(
+    app_client: TestClient, database: Database, vercel: FakeVercel
+) -> None:
+    vercel.forbidden = {"/v9/projects"}
+    res = _callback(
+        app_client,
+        "vercel",
+        code="good-code",
+        state=_state(app_client, "vercel"),
+        configurationId="icfg_KIO",
+        teamId="team_1",
+    )
+    assert "vercel=error" in res.headers["location"]
+    assert "reason=validation_failed" in res.headers["location"]
+    with database.session_scope() as db:
+        assert db.query(Connection).count() == 0

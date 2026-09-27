@@ -143,12 +143,16 @@ class VercelConnector(PullingConnector):
             raise ConnectorError("Paste a Vercel token.")
 
         if credentials.get("mode") == "oauth":
-            # Just installed: prove the token works and learn whose account it is.
-            if credentials.get("team_id"):
-                team = await self._get(token, f"/v2/teams/{credentials['team_id']}")
-                return str(team.get("name") or team.get("slug") or "Vercel team")
-            user = (await self._get(token, "/v2/user")).get("user") or {}
-            return str(user.get("username") or user.get("name") or "Vercel")
+            # Just installed. What KIO cannot work without is listing projects, so that is the
+            # check; it fails with a clear message if the integration lacks Projects: Read.
+            try:
+                await self.list_projects(credentials)
+            except ConnectorAuthError as exc:
+                raise ConnectorError(
+                    "Vercel did not let KIO read your projects. Check that the KIO integration "
+                    "has Read access to Projects and Deployments, then connect again."
+                ) from exc
+            return await self._account_name(credentials)
 
         wanted = (credentials.get("project") or "").strip()
         if not wanted:
@@ -165,6 +169,20 @@ class VercelConnector(PullingConnector):
         credentials["project_id"] = match.id
         credentials["project"] = match.name
         return f"vercel · {match.name}"
+
+    async def _account_name(self, credentials: dict[str, str]) -> str:
+        """Whose account this is, for display only. Best effort: an integration without the
+        Teams or User read scope still connects - it is just labelled generically."""
+        token = credentials.get("token", "")
+        try:
+            if credentials.get("team_id"):
+                team = await self._get(token, f"/v2/teams/{credentials['team_id']}")
+                return str(team.get("name") or team.get("slug") or "Vercel team")
+            user = (await self._get(token, "/v2/user")).get("user") or {}
+            return str(user.get("username") or user.get("name") or "Vercel account")
+        except ConnectorError as exc:
+            log.info("vercel account name unavailable: %s", type(exc).__name__)
+            return "Vercel team" if credentials.get("team_id") else "Vercel account"
 
     async def list_projects(self, credentials: dict[str, str]) -> list[Resource]:
         data = await self._get(
